@@ -142,6 +142,9 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
     gap=t.space(Xs),
   ).align_items(Center)
   let header = toolbar(s, t).map(lift)
+  if w.jump.open {
+    ignore(header.ax_hidden())
+  }
   let stacked = s.width < 820
   let heading = if stacked {
     @base.column([header, tools], gap=6.0).h_pt(70.0)
@@ -184,6 +187,11 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
     0x200000UL + id,
   )
   let tabs = draft_tabs(w, t, panel, gap)
+  // The picker owns editing while open. Keep its trigger in the AX tree
+  // for the ListBox owner link, but don't advertise inactive draft actions.
+  if w.jump.open {
+    ignore(tabs.ax_hidden())
+  }
   let page = @base.column([heading, tabs], gap~)
     .w(Pct(100.0))
     .h(Pct(100.0))

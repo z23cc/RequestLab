@@ -31,7 +31,7 @@
     {"action":"click","target":{"role":"option","label":"GET Request 1 · https://nativebit.test/api/first"}},
     {"action":"assert","target":"Request URL","value":"https://nativebit.test/api/first?view=summary"},
     {"action":"click","target":"Switch request"},
-    {"action":"click","target":"Request URL"},
+    {"action":"click","target":{"role":"option","label":"GET Request 1 · https://nativebit.test/api/first"}},
     {"action":"assert","target":"Switch request","focused":true},
     {"action":"snapshot","name":"returned"}
   ]
