@@ -36,7 +36,7 @@ fn catalog(w : Workspace) -> @base.ActionCatalog[WorkMsg] {
       "Send request",
       Draft(id, Send),
       shortcut="Primary+Enter",
-      enabled=ready && w.request() is None,
+      enabled=ready && !busy && w.ticket < max_request_ticket,
     ),
     @base.action(
       "request.cancel",

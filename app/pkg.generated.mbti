@@ -86,7 +86,7 @@ pub fn Workspace::appearance(Self) -> Int32
 pub fn Workspace::history_json(Self) -> String
 pub fn Workspace::history_revision(Self) -> Int32
 pub fn Workspace::invoke(Self, String) -> WorkMsg?
-pub fn Workspace::request(Self) -> (Int32, @http.Request)?
+pub fn Workspace::requests(Self) -> Array[(Int32, @http.Request)]
 
 // Type aliases
 

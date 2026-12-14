@@ -179,8 +179,15 @@ fn failed_draft(s : State, issue : @http.JsonIssue) -> State {
 }
 
 ///|
+let max_request_ticket : Int32 = 2147483647
+
+///|
 fn send(s : State, address : String) -> State {
-  guard !composing(s) && !(s.phase is Loading(_)) else { return s }
+  guard !composing(s) &&
+    !(s.phase is Loading(_)) &&
+    s.ticket < max_request_ticket else {
+    return s
+  }
   let body = if s.verb == Post { s.payload.edit.committed_text() } else { "" }
   match
     @http.Request::prepare(

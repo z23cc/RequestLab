@@ -1,6 +1,5 @@
 ///|
-/// The host sees one HTTP source and one ordered clipboard channel per window.
-/// Their counters survive removal of the originating draft.
+/// HTTP tickets and clipboard IDs are allocated across the window and survive tab removal.
 pub struct Workspace {
   priv tabs : @element.ModuleSet[State]
   priv ticket : Int32
@@ -43,13 +42,15 @@ pub fn workspace(
 }
 
 ///|
-pub fn Workspace::request(self : Workspace) -> (Int32, @http.Request)? {
+pub fn Workspace::requests(self : Workspace) -> Array[(Int32, @http.Request)] {
+  let requests : Array[(Int32, @http.Request)] = []
   for id in self.tabs.ids() {
     if self.tabs.get(id) is Some(s) && s.request() is Some(req) {
-      return Some(req)
+      requests.push(req)
     }
   }
-  None
+  requests.sort_by((a, b) => a.0.compare(b.0))
+  requests
 }
 
 ///|
@@ -91,15 +92,19 @@ fn share(s : State, source : State) -> State {
 ///|
 fn apply_draft(w : Workspace, id : UInt64, msg : Msg) -> Workspace {
   guard w.tabs.get(id) is Some(s) else { return w }
-  let before = match msg {
+  let next = match msg {
     Send | Input(Submit(_)) => {
-      guard w.request() is None else { return w }
-      { ..s, ticket: w.ticket, }
+      guard s.request() is None else { return w }
+      let sent = update({ ..s, ticket: w.ticket, }, msg)
+      if sent.phase is Loading(_) {
+        sent
+      } else {
+        { ..sent, ticket: s.ticket, }
+      }
     }
-    Copy => { ..s, copy_id: w.copy_id, }
-    _ => s
+    Copy => update({ ..s, copy_id: w.copy_id, }, msg)
+    _ => update(s, msg)
   }
-  let next = update(before, msg)
   let mut tabs = w.tabs.replace(id, next)
   // Shared values are immutable snapshots. Only broadcast window-level changes.
   if next.revision != s.revision ||
@@ -125,8 +130,8 @@ fn deliver(w : Workspace, msg : Msg) -> Workspace {
     Reply(ticket, _) => {
       for id in w.tabs.ids() {
         if w.tabs.get(id) is Some(s) &&
-          s.ticket == ticket &&
-          s.phase is Loading(_) {
+          s.request() is Some((live, _)) &&
+          live == ticket {
           return apply_draft(w, id, msg)
         }
       }
