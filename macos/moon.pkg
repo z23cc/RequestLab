@@ -1,0 +1,26 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "z23cc/RequestLab/app",
+  "z23cc/nativebit/element",
+  "z23cc/nativebit/platform/macos/http_client",
+  "z23cc/nativebit/platform/macos" @host,
+}
+
+import {
+  "z23cc/nativebit/http",
+} for "wbtest"
+
+supported_targets = "-all+native"
+
+pkgtype(kind: "executable")
+
+options(
+  "native-stub": [ "history.c" ],
+  link: {
+    "native": {
+      "cc-link-flags": "_build/macos/libnb_host_macos.a -lcurl -framework CoreFoundation -framework Foundation -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework ImageIO -framework UniformTypeIdentifiers",
+    },
+  },
+)

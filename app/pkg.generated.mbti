@@ -1,0 +1,61 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "z23cc/RequestLab/app"
+
+import {
+  "z23cc/nativebit/base",
+  "z23cc/nativebit/element",
+  "z23cc/nativebit/http",
+}
+
+// Values
+pub fn application() -> @element.App[State, Msg]
+
+pub fn commands() -> @element.CommandBindings[State, Msg]
+
+pub fn initial_state(width? : Float, height? : Float, url? : String) -> State
+
+pub fn resize(State, Int32, Int32, Float) -> Msg?
+
+// Errors
+
+// Types and methods
+pub(all) enum Msg {
+  ToggleDark
+  ToggleDensity
+  RestoreAppearance(Int32)
+  SetMethod(@http.Method)
+  Open(Pane)
+  EditHeaders(@base.TextInputEvent)
+  EditBody(@base.TextInputEvent)
+  Format
+  Restore(String)
+  Reuse(Int32)
+  ClearHistory
+  Input(@base.TextInputEvent)
+  Send
+  Cancel
+  Reply(Int32, Result[@http.Response, String])
+  List(@base.VirtualListEvent)
+  Resize(Int32, Int32)
+  Copy
+  Ack(UInt64, @element.CommandResult)
+}
+
+#derive(Eq)
+pub(all) enum Pane {
+  Headers
+  JsonBody
+  History
+}
+
+pub struct State {
+  // private fields
+}
+pub fn State::appearance(Self) -> Int32
+pub fn State::history_json(Self) -> String
+pub fn State::history_revision(Self) -> Int32
+pub fn State::request(Self) -> (Int32, @http.Request)?
+
+// Type aliases
+
+// Traits
