@@ -1,0 +1,32 @@
+{
+  "responses": [
+    {"method": "GET", "url": "https://nativebit.test/api/first", "status": 200, "body": "{\"draft\":\"first\"}"},
+    {"method": "POST", "url": "https://nativebit.test/api/second", "status": 201, "body": "{\"draft\":\"second\"}"}
+  ],
+  "steps": [
+    {"action": "fill", "target": {"role": "textbox", "label": "Request URL"}, "value": "https://nativebit.test/api/first"},
+    {"action": "invoke", "id": "tab.new"},
+    {"action": "fill", "target": {"role": "textbox", "label": "Request URL"}, "value": "https://nativebit.test/api/second"},
+    {"action": "click", "target": "POST"},
+    {"action": "fill", "target": "JSON body", "value": "{\"draft\":2}"},
+    {"action": "invoke", "id": "body.format"},
+    {"action": "assert", "target": "JSON body", "value": "{\n  \"draft\": 2\n}"},
+    {"action": "snapshot", "name": "second-draft"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "assert", "target": "Request URL", "value": "https://nativebit.test/api/first"},
+    {"action": "assert", "target": "GET", "checked": true},
+    {"action": "invoke", "id": "request.send"},
+    {"action": "waitFor", "text": "HTTP 200"},
+    {"action": "snapshot", "name": "first-response"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "assert", "target": "Request URL", "value": "https://nativebit.test/api/second"},
+    {"action": "assert", "target": "POST", "checked": true},
+    {"action": "assert", "target": "JSON body", "value": "{\n  \"draft\": 2\n}"},
+    {"action": "invoke", "id": "request.send"},
+    {"action": "waitFor", "text": "HTTP 201"},
+    {"action": "snapshot", "name": "second-response"},
+    {"action": "invoke", "id": "tab.close"},
+    {"action": "assert", "target": "Request URL", "value": "https://nativebit.test/api/first"},
+    {"action": "assert", "text": "HTTP 200"}
+  ]
+}
