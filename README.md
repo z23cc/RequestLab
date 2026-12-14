@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.3
+# RequestLab · Phase 7.4
 
 独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -40,14 +40,18 @@ python3 RequestLab/tests/fixture.py --site Web
 
 ## 从源码复建
 
-需要 MoonBit（本次用 0.1.20261207）、Python 3、Node.js 24 和 C 编译器。macOS 构建还需要 Xcode。使用随附的 SDK 快照，较早的同版本 SDK 可能缺少代码排版接口。
+需要 MoonBit（本次用 0.1.20261207）、Python 3、Node.js 24 和 C 编译器。macOS 构建还需要 Xcode。`RequestLab/nativebit.lock` 记录了随附 SDK 的清单摘要。`doctor` 只检查项目、SDK 文件与工具路径。严格复建遇到快照差异时，请换回随附的 ZIP 并解压至空目录。要试用另一份 SDK，可去掉 `--locked`，通过共享测试和目标验证后再显式运行 `python3 -B SDK/scripts/nativebit.py pin RequestLab` 更新记录。
 
 ```sh
 unzip nativebit-sdk-0.1.0.zip -d SDK
 python3 -B SDK/scripts/package_sdk.py --verify nativebit-sdk-0.1.0.zip
-python3 -B SDK/scripts/nativebit.py check RequestLab
-python3 -B SDK/scripts/package_app.py RequestLab --target web --out-dir WebBuild
-python3 -B SDK/scripts/package_app.py RequestLab --target macos --out-dir MacBuild
+python3 -B SDK/scripts/nativebit.py doctor RequestLab --target web --locked
+python3 -B SDK/scripts/nativebit.py check RequestLab --locked
+python3 -B SDK/scripts/nativebit.py package RequestLab --target web --out-dir WebBuild --locked
+# 以下命令需要 macOS
+python3 -B SDK/scripts/nativebit.py doctor RequestLab --target macos --locked
+python3 -B SDK/scripts/nativebit.py probe RequestLab --locked
+python3 -B SDK/scripts/nativebit.py package RequestLab --target macos --out-dir MacBuild --locked
 ```
 
 保持本地测试服务运行，在另一终端执行网络测试。后五行仅在 macOS 上运行，临时工作区应放在两个项目之外。
