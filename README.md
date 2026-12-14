@@ -44,7 +44,7 @@ python3 RequestLab/tests/fixture.py --site Web
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit [`6845d61`](https://github.com/z23cc/nativebit/commit/6845d61f9832df9c2c258e19018faf82ca612aa1)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `c05148c1f7b2c6e39d837eed712221e17388500961a841c68dede13083f80265`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+随包 SDK 来自 NativeBit [`928d032`](https://github.com/z23cc/nativebit/commit/928d03214450f9c7a4e4bab7055bd3cbeac00ae2)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `feaa64c4ca6af5a40557d8aa86090f769447ca16d8bf8337895013393ae2f40e`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 13 项共享测试。
 
