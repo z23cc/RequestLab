@@ -60,11 +60,21 @@ fn editor(
 ) -> @element.Element[Msg] {
   let off = busy || composing(s)
   let small = { ..t, font_size_pt: t.label_size_pt, padding_pt: 6.0, }
+  let edit = if s.pane == JsonBody {
+    s.payload.edit.edit
+  } else {
+    s.headers.edit.edit
+  }
+  let (line, col) = @base.code_position(edit.text, edit.focus)
   let (selected, hint, clear) = match s.pane {
     Headers =>
       (
         201UL,
-        "One Name: value per line",
+        if edit.text.is_empty() {
+          "One Name: value per line"
+        } else {
+          "Ln \{line}   Col \{col}"
+        },
         @base.button(
           "Clear",
           EditHeaders(Clear),
@@ -76,7 +86,7 @@ fn editor(
     JsonBody =>
       (
         202UL,
-        "JSON body",
+        "Ln \{line}   Col \{col}",
         @base.button(
           "Clear",
           EditBody(Clear),
@@ -98,7 +108,18 @@ fn editor(
         ),
       )
   }
-  let actions = [label(hint, t.label_size_pt, t.text_muted), @base.spacer()]
+  let actions = [
+    label(
+      hint,
+      t.label_size_pt,
+      if s.pane == JsonBody && s.json_error {
+        t.text_error
+      } else {
+        t.text_muted
+      },
+    ),
+    @base.spacer(),
+  ]
   if s.pane == JsonBody {
     actions.push(
       @base.button("Format", Format, small, 204UL, disabled=off).h_pt(28.0),
@@ -125,6 +146,11 @@ fn editor(
         211UL
       },
       label=if json { "JSON body" } else { "Request headers" },
+      code=if json && !busy && edit.text.length() <= 262144 {
+        @base.CodeDocument::json(edit.text).spans(t)
+      } else {
+        []
+      },
       show_label=false,
       multiline=true,
       input_h_pt=h,

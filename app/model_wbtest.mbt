@@ -47,7 +47,10 @@ test "wrapping preserves scalars and copy keeps the original response" {
     update(initial_state(width=390.0), Send),
     Reply(1, Ok({ status: 200, elapsed_ms: 7, body, })),
   )
-  assert_eq(s.lines.join(""), body.replace(old="\r\n", new=""))
+  assert_eq(
+    s.lines.map(row => row.text).join(""),
+    body.replace(old="\r\n", new=""),
+  )
   let copy = update(s, Copy)
   guard copy.pending is [{ effect: Copy(text), .. }] else { fail("no copy") }
   assert_eq(text, body)
@@ -164,7 +167,7 @@ test "layout change rewraps response and preserves the original text and history
   )
   let wide = update(loaded, Resize(900, 660))
   assert_true(wide.lines.length() > loaded.lines.length())
-  assert_eq(wide.lines.join(""), body)
+  assert_eq(wide.lines.map(row => row.text).join(""), body)
   assert_eq(wide.history_json(), loaded.history_json())
   assert_true(
     update(wide, Copy).pending is [{ effect: Copy(text), .. }] && text == body,

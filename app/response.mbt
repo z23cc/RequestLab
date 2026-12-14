@@ -1,4 +1,57 @@
 ///|
+fn search(s : State, t : @base.Theme) -> @element.Element[Msg] {
+  let has_query = !s.query.edit.committed_text().is_empty()
+  let count = if has_query {
+    if s.hits == 1 {
+      "1 match"
+    } else {
+      "\{s.hits} matches"
+    }
+  } else {
+    let n = if s.lines.is_empty() {
+      0
+    } else {
+      s.lines[s.lines.length() - 1].number
+    }
+    if n == 1 {
+      "1 line"
+    } else {
+      "\{n} lines"
+    }
+  }
+  let small = { ..t, padding_pt: 5.0, font_size_pt: 13.0, }
+  @base.row(
+    [
+      label("Find", t.label_size_pt, t.text_muted),
+      @base.text_input_view(
+        s.query,
+        event => Find(event),
+        small,
+        104UL,
+        label="Find in response",
+        show_label=false,
+        input_h_pt=28.0,
+        show_clear=true,
+      )
+      .w_pt(0.0)
+      .flex_grow(1.0),
+      label(
+        count,
+        t.label_size_pt,
+        if has_query {
+          t.accent
+        } else {
+          t.text_muted
+        },
+      ).ax(role=Status, label=count),
+    ],
+    gap=t.space(Sm),
+  )
+  .align_items(Center)
+  .h_pt(28.0)
+}
+
+///|
 fn response(
   s : State,
   t : @base.Theme,
@@ -45,19 +98,48 @@ fn response(
     }
   }
   let heading = @base.row(info, gap=t.space(Sm)).h_pt(34.0).align_items(Center)
-  let h = (height - 35.0 - t.space(Sm)).max(32.0)
-  let content = if s.phase is Received(_, _, text) && !text.is_empty() {
+  let has_body = s.phase is Received(_, _, text) && !text.is_empty()
+  let gap = t.space(Sm)
+  let tools = [heading, @base.divider(t)]
+  if has_body {
+    tools.push(search(s, t).h_pt(28.0 + gap).padding_xy(0.0, gap / 2.0))
+  }
+  let h = (height - 35.0 - gap - (if has_body { 28.0 + gap } else { 0.0 })).max(
+    28.0,
+  )
+  let content = if has_body && s.lines.is_empty() {
+    @base.column([label("No matching text", t.font_size_pt, t.text_muted)])
+    .h_pt(h)
+    .align_items(Center)
+    .justify_content(Center)
+  } else if has_body {
     @base.virtual_list_view(
       s.list,
       event => List(event),
       t,
-      1000UL + s.ticket.to_uint64(),
+      s.list_key,
       s.lines.length(),
       h.to_double(),
       fn(i, active, _) {
+        let row = s.lines[i]
+        let number = if row.continuation &&
+          i > 0 &&
+          s.lines[i - 1].number == row.number {
+          ""
+        } else {
+          row.number.to_string()
+        }
         @base.row(
           [
-            @base.row([label((i + 1).to_string(), 12.0, t.text_muted)])
+            @base.row([
+              @element.text(
+                number,
+                code=[],
+                size_pt=11.0,
+                color=t.text_muted,
+                wrap=false,
+              ),
+            ])
             .w_pt(46.0)
             .h_pt(Float::from_double(t.row_h_pt))
             .padding_xy(6.0, 0.0)
@@ -65,13 +147,22 @@ fn response(
             .justify_content(End)
             .bg(t.bg_input)
             .ax_hidden(),
-            label(s.lines[i], 13.0, t.text_primary).flex_grow(1.0).w_pt(0.0),
+            @element.text(
+              row.text,
+              code=row.spans(t),
+              size_pt=13.0,
+              color=t.text_primary,
+              wrap=false,
+            )
+            .flex_grow(1.0)
+            .w_pt(0.0)
+            .ax_hidden(),
           ],
           gap=t.space(Sm),
         )
         .align_items(Center)
         .bg(if active { t.bg_hover } else { t.bg_elevated })
-        .ax(role=Row, label=s.lines[i])
+        .ax(role=Row, label="Line \{row.number}: \{row.text}")
       },
     )
     .w(Auto)
@@ -97,9 +188,6 @@ fn response(
     .align_items(Center)
     .justify_content(Center)
   }
-  @base.column([
-    heading,
-    @base.divider(t),
-    @base.column([content]).padding_xy(0.0, t.space(Sm)),
-  ])
+  tools.push(@base.column([content]).padding_xy(0.0, gap / 2.0))
+  @base.column(tools)
 }

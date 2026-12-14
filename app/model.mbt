@@ -21,7 +21,12 @@ pub struct State {
   priv ticket : Int32
   priv phase : Phase
   priv list : @base.VirtualListModel
-  priv lines : Array[String]
+  priv document : @base.CodeDocument
+  priv lines : Array[@base.CodeRow]
+  priv query : @base.TextInputModel
+  priv hits : Int32
+  priv list_key : UInt64
+  priv json_error : Bool
   priv width : Int32
   priv height : Int32
   priv pending : Array[@element.AppCommand]
@@ -54,6 +59,7 @@ pub(all) enum Msg {
   Send
   Cancel
   Reply(Int32, Result[@http.Response, String])
+  Find(@base.TextInputEvent)
   List(@base.VirtualListEvent)
   Resize(Int32, Int32)
   Copy
@@ -79,7 +85,12 @@ pub fn initial_state(
     ticket: 0,
     phase: Ready,
     list: @base.VirtualListModel::new(),
+    document: @base.CodeDocument::plain(""),
     lines: [],
+    query: @base.TextInputModel::new(),
+    hits: 0,
+    list_key: 1000UL,
+    json_error: false,
     width: width.to_int(),
     height: height.to_int(),
     pending: [],
@@ -126,12 +137,34 @@ pub fn State::request(self : State) -> (Int32, @http.Request)? {
 fn composing(s : State) -> Bool {
   s.input.edit.has_marked() ||
   s.headers.edit.has_marked() ||
-  s.payload.edit.has_marked()
+  s.payload.edit.has_marked() ||
+  s.query.edit.has_marked()
 }
 
 ///|
 fn edited(s : State) -> State {
-  { ..s, phase: Ready, notice: "", lines: [], }
+  {
+    ..s,
+    phase: Ready,
+    notice: "",
+    lines: [],
+    document: @base.CodeDocument::plain(""),
+    query: @base.TextInputModel::new(),
+    hits: 0,
+    json_error: false,
+  }
+}
+
+///|
+fn failed_draft(s : State, issue : @http.JsonIssue) -> State {
+  let failed = { ..edited(s), phase: Failed(issue.message), }
+  let payload : @base.TextInputModel = if issue.offset is Some(offset) {
+    let edit = s.payload.edit.edit.apply_pointer_caret(offset, Downstream)
+    { edit: @base.EditField::from_state(edit), }
+  } else {
+    s.payload
+  }
+  { ..failed, payload, pane: JsonBody, json_error: true, }
 }
 
 ///|
@@ -139,54 +172,57 @@ fn send(s : State, address : String) -> State {
   guard !composing(s) && !(s.phase is Loading(_)) else { return s }
   let body = if s.verb == Post { s.payload.edit.committed_text() } else { "" }
   match
-    @http.Request::new(
+    @http.Request::prepare(
       s.verb,
       address,
       headers=s.headers.edit.committed_text(),
       body~,
     ) {
-    Err(reason) => { ..s, phase: Failed(reason), notice: "", }
+    Err(InvalidInput(reason)) => { ..edited(s), phase: Failed(reason), }
+    Err(InvalidBody(issue)) => failed_draft(s, issue)
     Ok(request) =>
       {
-        ..s,
+        ..edited(s),
         ticket: s.ticket + 1,
         phase: Loading(request),
-        notice: "",
-        lines: [],
         list: @base.VirtualListModel::new(),
       }
   }
 }
 
 ///|
-/// Wrap long JSON lines into bounded rows. Keep the original for Copy.
-fn rows(text : String, width : Int32) -> Array[String] {
-  let out = []
-  let columns = ((panel_width(width) - 92) / 8).clamp(min=8, max=240)
-  let row = StringBuilder()
-  for part in text.split("\n") {
-    let line = part.trim_end(chars="\r")
-    let mut count = 0
-    for ch in line.iter() {
-      let cells = if ch == '\t' {
-        8
-      } else if ch.to_int() > 127 || ch == 'W' || ch == 'M' {
-        2
-      } else {
-        1
-      }
-      if count + cells > columns {
-        out.push(row.to_string())
-        row.reset()
-        count = 0
-      }
-      row.write_char(ch)
-      count += cells
-    }
-    out.push(row.to_string())
-    row.reset()
+fn reflow(s : State) -> State {
+  let columns = ((panel_width(s.width) - 88) / 8).clamp(min=8, max=240)
+  let (lines, hits) = s.document.rows(
+    columns,
+    query=s.query.edit.committed_text(),
+  )
+  {
+    ..s,
+    lines,
+    hits,
+    list: @base.VirtualListModel::new(),
+    list_key: s.list_key + 1UL,
   }
-  out
+}
+
+///|
+fn response_document(body : String) -> @base.CodeDocument {
+  let first = body.trim()
+  if first.has_prefix("{") ||
+    first.has_prefix("[") ||
+    first.has_prefix("\"") ||
+    first == "true" ||
+    first == "false" ||
+    first == "null" ||
+    (
+      first.length() > 0 &&
+      (first[0] == '-' || (first[0] >= '0' && first[0] <= '9'))
+    ) {
+    @base.CodeDocument::json(body)
+  } else {
+    @base.CodeDocument::plain(body)
+  }
 }
 
 ///|
@@ -287,9 +323,9 @@ fn update(s : State, msg : Msg) -> State {
       guard s.verb == Post && !(s.phase is Loading(_)) && !composing(s) else {
         return s
       }
-      match @http.format_json(s.payload.edit.committed_text()) {
+      match @http.format_json_detailed(s.payload.edit.committed_text()) {
         Ok(text) => edited({ ..s, payload: @base.TextInputModel::new(text~), })
-        Err(reason) => { ..s, phase: Failed(reason), }
+        Err(issue) => failed_draft(s, issue)
       }
     }
     Input(ev) => {
@@ -308,13 +344,25 @@ fn update(s : State, msg : Msg) -> State {
       match result {
         Err(reason) => { ..s, phase: Failed(reason), }
         Ok({ status, elapsed_ms: elapsed, body, }) =>
-          {
+          reflow({
             ..s,
             history: remember(s.history, request, status),
             revision: s.revision + 1,
             phase: Received(status, elapsed, body),
-            lines: rows(body, s.width),
-          }
+            document: response_document(body),
+          })
+      }
+    }
+    Find(ev) => {
+      guard s.phase is Received(_, _, body) && !body.is_empty() else {
+        return s
+      }
+      let (query, outcome) = @base.text_input_update(s.query, ev)
+      let next = { ..s, query, }
+      if outcome is Changed(_) {
+        reflow(next)
+      } else {
+        next
       }
     }
     List(event) => {
@@ -323,12 +371,8 @@ fn update(s : State, msg : Msg) -> State {
     }
     Resize(width, height) => {
       let next = { ..s, width, height, }
-      if width != s.width && s.phase is Received(_, _, body) {
-        {
-          ..next,
-          lines: rows(body, width),
-          list: @base.VirtualListModel::new(),
-        }
+      if width != s.width && s.phase is Received(_, _, _) {
+        reflow(next)
       } else {
         next
       }

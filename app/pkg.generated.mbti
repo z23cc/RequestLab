@@ -35,6 +35,7 @@ pub(all) enum Msg {
   Send
   Cancel
   Reply(Int32, Result[@http.Response, String])
+  Find(@base.TextInputEvent)
   List(@base.VirtualListEvent)
   Resize(Int32, Int32)
   Copy
