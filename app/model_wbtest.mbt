@@ -127,7 +127,7 @@ test "history is bounded, redacted, restorable, and never sends on selection" {
   let raw = s.history_json()
   assert_false(raw.contains("private"))
   let restored = update(initial_state(), Restore(raw))
-  assert_eq(restored.history.length(), 5)
+  assert_eq(restored.shared.history.length(), 5)
   let reopened = update(restored, Reuse(0))
   assert_eq(reopened.input.edit.committed_text(), "https://example.test/7")
   assert_true(reopened.verb is Post)

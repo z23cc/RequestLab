@@ -51,14 +51,14 @@ fn load_history(raw : String) -> Array[Recent] {
 
 ///|
 pub fn State::history_revision(self : State) -> Int32 {
-  self.revision
+  self.shared.revision
 }
 
 ///|
 pub fn State::history_json(self : State) -> String {
-  if self.history.is_empty() {
+  if self.shared.history.is_empty() {
     ""
   } else {
-    @json.ToJson::to_json(self.history).stringify()
+    @json.ToJson::to_json(self.shared.history).stringify()
   }
 }

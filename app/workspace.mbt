@@ -31,7 +31,10 @@ pub fn workspace(
   primary~ : UInt32 = @engine.mod_meta,
 ) -> Workspace {
   {
-    tabs: @element.ModuleSet::new(initial_state(width~, height~)),
+    tabs: @element.ModuleSet::subscribed(
+      initial_state(width~, height~),
+      subscriptions,
+    ),
     ticket: 0,
     copy_id: 0UL,
     primary,
@@ -79,14 +82,23 @@ pub fn work_resize(
 }
 
 ///|
-fn share(s : State, source : State) -> State {
-  {
-    ..s,
-    dark: source.dark,
-    compact: source.compact,
-    history: source.history,
-    revision: source.revision,
+fn subscriptions(s : State) -> Array[@element.ModuleSubscription] {
+  let topics : Array[@element.ModuleSubscription] = [
+    Topic("window"),
+    Topic("viewport"),
+  ]
+  if s.request() is Some((ticket, _)) {
+    topics.push(Ticket("http", ticket.to_uint64()))
   }
+  for command in s.pending {
+    topics.push(Ticket("clipboard", command.id))
+  }
+  topics
+}
+
+///|
+fn share(s : State, shared : WindowState) -> State {
+  { ..s, shared, }
 }
 
 ///|
@@ -102,19 +114,15 @@ fn apply_draft(w : Workspace, id : UInt64, msg : Msg) -> Workspace {
         { ..sent, ticket: s.ticket, }
       }
     }
-    Copy => update({ ..s, copy_id: w.copy_id, }, msg)
+    Copy => {
+      guard s.pending.is_empty() else { return w }
+      update({ ..s, copy_id: w.copy_id, }, msg)
+    }
     _ => update(s, msg)
   }
   let mut tabs = w.tabs.replace(id, next)
-  // Shared values are immutable snapshots. Only broadcast window-level changes.
-  if next.revision != s.revision ||
-    next.appearance() != s.appearance() ||
-    msg is Restore(_) {
-    for other in tabs.ids() {
-      if other != id {
-        tabs = tabs.update(other, next, share)
-      }
-    }
+  if !physical_equal(next.shared, s.shared) {
+    tabs = tabs.publish("window", next.shared, share)
   }
   {
     ..w,
@@ -126,37 +134,17 @@ fn apply_draft(w : Workspace, id : UInt64, msg : Msg) -> Workspace {
 
 ///|
 fn deliver(w : Workspace, msg : Msg) -> Workspace {
-  match msg {
-    Reply(ticket, _) => {
-      for id in w.tabs.ids() {
-        if w.tabs.get(id) is Some(s) &&
-          s.request() is Some((live, _)) &&
-          live == ticket {
-          return apply_draft(w, id, msg)
-        }
-      }
-      w
-    }
-    Ack(token, _) => {
-      for id in w.tabs.ids() {
-        if w.tabs.get(id) is Some(s) &&
-          s.copy_id == token &&
-          !s.pending.is_empty() {
-          return apply_draft(w, id, msg)
-        }
-      }
-      w
-    }
-    Resize(_, _) => {
-      let mut tabs = w.tabs
-      for id in tabs.ids() {
-        tabs = tabs.update(id, msg, update)
-      }
-      { ..w, tabs, }
-    }
-    RestoreAppearance(_) | Restore(_) => apply_draft(w, w.tabs.active_id(), msg)
-    _ => w
+  let owner = match msg {
+    Reply(ticket, _) => w.tabs.owner("http", ticket.to_uint64())
+    Ack(token, _) => w.tabs.owner("clipboard", token)
+    Resize(_, _) =>
+      return { ..w, tabs: w.tabs.publish("viewport", msg, update), }
+    RestoreAppearance(_) | Restore(_) =>
+      return apply_draft(w, w.tabs.active_id(), msg)
+    _ => return w
   }
+  guard owner is Some(target) else { return w }
+  apply_draft(w, target.id, msg)
 }
 
 ///|
@@ -296,7 +284,7 @@ fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
         width=Float::from_int(s.width),
         height=Float::from_int(s.height),
       )
-      { ..w, tabs: leave_panel(w).open(share(blank, s)), }
+      { ..w, tabs: leave_panel(w).open(share(blank, s.shared)), }
     }
     CloseTab => if composing(s) { w } else { { ..w, tabs: w.tabs.close(id), } }
     NextTab => {

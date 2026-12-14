@@ -37,13 +37,13 @@ fn toolbar(s : State, t : @base.Theme) -> @element.Element[Msg] {
   )
   items.push(@base.spacer())
   items.push(
-    @base.toggle_switch("Compact", s.compact, ToggleDensity, controls, 114UL).w_pt(
-      if narrow {
-        100.0
-      } else {
-        126.0
-      },
-    ),
+    @base.toggle_switch(
+      "Compact",
+      s.shared.compact,
+      ToggleDensity,
+      controls,
+      114UL,
+    ).w_pt(if narrow { 100.0 } else { 126.0 }),
   )
   items.push(
     @base.toggle_switch(
@@ -52,7 +52,7 @@ fn toolbar(s : State, t : @base.Theme) -> @element.Element[Msg] {
       } else {
         "Dark mode"
       },
-      s.dark,
+      s.shared.dark,
       ToggleDark,
       controls,
       115UL,
@@ -161,12 +161,12 @@ fn card(
 ///|
 fn view(s : State) -> @element.Element[Msg] {
   let t = @base.Theme::resolve(
-    if s.dark {
+    if s.shared.dark {
       Dark
     } else {
       Light
     },
-    density=if s.compact { Compact } else { Regular },
+    density=if s.shared.compact { Compact } else { Regular },
   )
   let (wide, pad, gap) = panel_layout(s.width, t)
   let busy = s.phase is Loading(_)
@@ -206,7 +206,7 @@ fn draft_cards(
     height
   } else {
     let min_h : Float = if s.pane == History {
-      (104.0F + Float::from_int(s.history.length()) * 30.0).max(156.0)
+      (104.0F + Float::from_int(s.shared.history.length()) * 30.0).max(156.0)
     } else {
       156.0
     }

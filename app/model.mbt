@@ -8,16 +8,21 @@ priv enum Phase {
 }
 
 ///|
+priv struct WindowState {
+  dark : Bool
+  compact : Bool
+  history : Array[Recent]
+  revision : Int32
+}
+
+///|
 pub struct State {
-  priv dark : Bool
-  priv compact : Bool
+  priv shared : WindowState
   priv input : @base.TextInputModel
   priv verb : @http.Method
   priv headers : @base.TextInputModel
   priv payload : @base.TextInputModel
   priv pane : Pane
-  priv history : Array[Recent]
-  priv revision : Int32
   priv ticket : Int32
   priv phase : Phase
   priv list : @base.VirtualListModel
@@ -75,15 +80,12 @@ pub fn initial_state(
   url~ : String = "http://127.0.0.1:36491/status",
 ) -> State {
   {
-    dark: false,
-    compact: false,
+    shared: { dark: false, compact: false, history: [], revision: 0, },
     input: @base.TextInputModel::new(text=url),
     verb: Get,
     headers: @base.TextInputModel::new(),
     payload: @base.TextInputModel::new(text="{}"),
     pane: Headers,
-    history: [],
-    revision: 0,
     ticket: 0,
     phase: Ready,
     list: @base.VirtualListModel::new(),
@@ -105,7 +107,7 @@ pub fn initial_state(
 
 ///|
 pub fn State::appearance(self : State) -> Int32 {
-  self.dark.to_int() + 2 * self.compact.to_int()
+  self.shared.dark.to_int() + 2 * self.shared.compact.to_int()
 }
 
 ///|
@@ -246,29 +248,41 @@ fn response_document(body : String) -> @base.CodeDocument {
 ///|
 fn update(s : State, msg : Msg) -> State {
   match msg {
-    ToggleDark => { ..s, dark: !s.dark, }
-    ToggleDensity => { ..s, compact: !s.compact, }
+    ToggleDark => { ..s, shared: { ..s.shared, dark: !s.shared.dark, }, }
+    ToggleDensity =>
+      { ..s, shared: { ..s.shared, compact: !s.shared.compact, }, }
     RestoreAppearance(prefs) =>
       if prefs >= 0 && prefs <= 3 {
-        { ..s, dark: (prefs & 1) != 0, compact: (prefs & 2) != 0, }
+        {
+          ..s,
+          shared: {
+            ..s.shared,
+            dark: (prefs & 1) != 0,
+            compact: (prefs & 2) != 0,
+          },
+        }
       } else {
         s
       }
     Restore(raw) =>
-      if s.revision == 0 {
-        { ..s, history: load_history(raw), }
+      if s.shared.revision == 0 {
+        { ..s, shared: { ..s.shared, history: load_history(raw), }, }
       } else {
         s
       }
-    ClearHistory => { ..s, history: [], revision: s.revision + 1, }
+    ClearHistory =>
+      {
+        ..s,
+        shared: { ..s.shared, history: [], revision: s.shared.revision + 1, },
+      }
     Reuse(i) => {
       guard !(s.phase is Loading(_)) &&
         !composing(s) &&
         i >= 0 &&
-        i < s.history.length() else {
+        i < s.shared.history.length() else {
         return s
       }
-      let item = s.history[i]
+      let item = s.shared.history[i]
       let blank = initial_state(
         width=Float::from_int(s.width),
         height=Float::from_int(s.height),
@@ -276,8 +290,7 @@ fn update(s : State, msg : Msg) -> State {
       )
       {
         ..blank,
-        compact: s.compact,
-        dark: s.dark,
+        shared: s.shared,
         verb: if item.post {
           Post
         } else {
@@ -289,8 +302,6 @@ fn update(s : State, msg : Msg) -> State {
           Headers
         },
         ticket: s.ticket,
-        history: s.history,
-        revision: s.revision,
         copy_id: s.copy_id,
         pending: s.pending,
       }
@@ -366,8 +377,11 @@ fn update(s : State, msg : Msg) -> State {
         Ok({ status, elapsed_ms: elapsed, body, }) =>
           reflow({
             ..s,
-            history: remember(s.history, request, status),
-            revision: s.revision + 1,
+            shared: {
+              ..s.shared,
+              history: remember(s.shared.history, request, status),
+              revision: s.shared.revision + 1,
+            },
             phase: Received(status, elapsed, body),
             document: response_document(body),
           })

@@ -81,12 +81,12 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
   let id = w.tabs.active_id()
   let s = w.tabs.active()
   let t = @base.Theme::resolve(
-    if s.dark {
+    if s.shared.dark {
       Dark
     } else {
       Light
     },
-    density=if s.compact { Compact } else { Regular },
+    density=if s.shared.compact { Compact } else { Regular },
   )
   let (wide, pad, gap) = panel_layout(s.width, t)
   let actions = catalog(w)

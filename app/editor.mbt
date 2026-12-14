@@ -20,7 +20,7 @@ fn history_list(
   busy : Bool,
   height : Float,
 ) -> @element.Element[Msg] {
-  if s.history.is_empty() {
+  if s.shared.history.is_empty() {
     return @base.column([
         label("No saved requests", t.font_size_pt, t.text_muted),
       ])
@@ -29,10 +29,10 @@ fn history_list(
       .justify_content(Center)
   }
   let items : Array[@element.Element[Msg]] = []
-  let row_h = ((height + 4.0) / Float::from_int(s.history.length()) - 4.0).min(
+  let row_h = ((height + 4.0) / Float::from_int(s.shared.history.length()) - 4.0).min(
     38.0,
   )
-  for i, item in s.history {
+  for i, item in s.shared.history {
     let verb = if item.post { "POST" } else { "GET" }
     let shown = history_url(item.url, s.width)
     items.push(
@@ -104,7 +104,7 @@ fn editor(
           ClearHistory,
           small,
           205UL,
-          disabled=s.history.is_empty(),
+          disabled=s.shared.history.is_empty(),
         ),
       )
   }
