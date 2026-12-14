@@ -1,4 +1,77 @@
 ///|
+let draft_tab_base = 0x100000UL
+
+///|
+fn draft_tabs(
+  w : Workspace,
+  t : @base.Theme,
+  panel : @element.Element[WorkMsg],
+  gap : Float,
+) -> @element.Element[WorkMsg] {
+  let s = w.tabs.active()
+  let entries = w.tabs
+    .ids()
+    .map(key => {
+      let label = if s.width < 530 { "R\{key}" } else { "Request \{key}" }
+      let busy = w.tabs.get(key) is Some(d) && d.phase is Loading(_)
+      @headless.Choice::new(
+        draft_tab_base + key,
+        if busy {
+          label + "…"
+        } else {
+          label
+        },
+        SelectTab(key),
+      )
+    })
+  let (list, content) = @headless.tab_parts(
+    "Requests",
+    entries,
+    draft_tab_base + w.tabs.active_id(),
+    panel,
+    710UL,
+    state => {
+      let style = t.control_style(
+        if state.selected {
+          Outline
+        } else {
+          Ghost
+        },
+        disabled=state.disabled,
+      )
+      let tab = style.surface().gap(t.space(Sm)).padding_xy(t.padding_pt, 0.0)
+      if s.width >= 720 && w.tabs.get(state.key - draft_tab_base) is Some(draft) {
+        let verb_label = if draft.verb == Post { "POST" } else { "GET" }
+        let color = if state.disabled { style.foreground } else { t.accent }
+        ignore(
+          tab.child(
+            @element.text(
+              verb_label,
+              size_pt=t.label_size_pt,
+              color~,
+              wrap=false,
+            ).ax_hidden(),
+          ),
+        )
+      }
+      let text = if state.selected || state.disabled {
+        style.foreground
+      } else {
+        t.text_muted
+      }
+      tab.child(
+        @element.text(state.label, size_pt=13.0, color=text, wrap=false).ax_hidden(),
+      )
+    },
+    disabled=composing(s),
+  )
+  @base.column(
+    [list.row().gap(t.space(Xs)).flex_shrink(0.0), content.col().flex_grow(1.0)],
+    gap~,
+  ).key(710UL)
+}
+
+///|
 fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
   let id = w.tabs.active_id()
   let s = w.tabs.active()
@@ -11,26 +84,41 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
     density=if s.compact { Compact } else { Regular },
   )
   let (wide, pad, gap) = panel_layout(s.width, t)
-  let small = { ..t, padding_pt: 5.0, font_size_pt: 13.0, }
   let actions = catalog(w)
   let invoke = key => Invoke(id, key)
   let lift = msg => draft_message(id, msg)
-  let button = (title, key, k) => {
-    @base.button(
+  let button = (title, key, k, variant) => {
+    @headless.button(
       title,
       invoke(key),
-      small,
       k,
+      state => {
+        let style = t.control_style(
+          variant,
+          size=Small,
+          disabled=state.disabled,
+        )
+        style
+        .surface()
+        .child(
+          @element.text(
+            state.label,
+            size_pt=style.font_size_pt,
+            color=style.foreground,
+            wrap=false,
+          ).ax_hidden(),
+        )
+      },
       disabled=actions.resolve(key) is None,
-    ).h_pt(30.0)
+    )
   }
   let tools = @base.row(
     [
-      button("+ New", "tab.new", 700UL),
-      button("Close", "tab.close", 701UL),
-      button("Commands", "palette.open", 702UL),
+      button("+ New", "tab.new", 700UL, Outline),
+      button("Close", "tab.close", 701UL, Ghost),
+      button("Commands", "palette.open", 702UL, Outline),
     ],
-    gap=6.0,
+    gap=t.space(Xs),
   ).align_items(Center)
   let header = toolbar(s, t).map(lift)
   let stacked = s.width < 720
@@ -41,24 +129,9 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
     .align_items(Center)
     .h_pt(34.0)
   }
-  let entries = w.tabs
-    .ids()
-    .map(key => {
-      let label = if s.width < 530 { "R\{key}" } else { "Request \{key}" }
-      let busy = w.tabs.get(key) is Some(d) && d.phase is Loading(_)
-      @base.TabItem::new(
-        0x100000UL + key,
-        if busy {
-          label + "…"
-        } else {
-          label
-        },
-        SelectTab(key),
-      )
-    })
   let bar_h = if s.width < 530 { 80.0F + t.space(Sm) } else { 40.0F }
   let header_h = if stacked { 70.0F } else { 34.0F }
-  let tab_h = Float::from_double(t.row_h_pt).max(34.0) + 1.0
+  let tab_h = t.control_style(Ghost).height_pt
   let height = (Float::from_int(s.height) -
   2.0 * pad -
   3.0 * gap -
@@ -89,16 +162,7 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
   let panel = @base.column([bar, panels.h_pt(height)], gap~).key(
     0x200000UL + id,
   )
-  let tabs = @base.tabs(
-    "Requests",
-    entries,
-    0x100000UL + id,
-    panel,
-    small,
-    710UL,
-    gap~,
-    disabled=composing(s),
-  )
+  let tabs = draft_tabs(w, t, panel, gap)
   let page = @base.column([heading, tabs], gap~)
     .w(Pct(100.0))
     .h(Pct(100.0))

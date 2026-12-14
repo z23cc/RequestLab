@@ -3,6 +3,7 @@ import {
   "moonbitlang/core/json",
   "z23cc/nativebit/http",
   "z23cc/nativebit/base",
+  "z23cc/nativebit/headless",
   "z23cc/nativebit/element",
   "z23cc/nativebit/engine",
 }
