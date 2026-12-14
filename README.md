@@ -1,8 +1,8 @@
-# RequestLab · Phase 8.2
+# RequestLab · Phase 8.3
 
 [NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例。可以在最多四个标签页中并发发送 GET 和 JSON POST 请求，分别取消请求，搜索响应，或用命令面板切换草稿。
 
-本版固定到 NativeBit 8.2 的源码快照。RequestLab 的四个请求标签仍在同一窗口中。需要独立的 macOS 或 Windows 窗口时，可参考 SDK 的[双窗口示例](https://github.com/z23cc/nativebit/blob/ac34ade7b88b1de6336ebf6cd19071d01735c252/examples/peers_app/app.mbt)。macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享 `app/` 下的请求状态、响应列表和复制命令。Windows 用户可以运行 Web 版，原生 D3D11 测试见 [NativeBit 工作台验收](https://github.com/z23cc/nativebit/blob/main/docs/windows-acceptance.md#局部重绘对照)。
+本版固定到 NativeBit 8.3 的源码快照。RequestLab 的四个请求标签仍在同一窗口中。需要独立的 macOS 或 Windows 窗口时，可参考 SDK 的[双窗口示例](https://github.com/z23cc/nativebit/blob/a8ee25859ba6e36963e376d00e2e678edcc8a526/examples/peers_app/app.mbt)。macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享 `app/` 下的请求状态、响应列表和复制命令。Windows 用户可以运行 Web 版，原生 D3D11 测试见 [NativeBit 工作台验收](https://github.com/z23cc/nativebit/blob/main/docs/windows-acceptance.md#局部重绘对照)。
 
 [从 GitHub 开始](#从-github-开始) · [运行交付包](#运行交付包) · [严格复建](#从源码复建) · [UI 回放](#ui-回放) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
 
@@ -13,7 +13,7 @@ RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文�
 ```sh
 git clone https://github.com/z23cc/RequestLab.git
 git clone https://github.com/z23cc/nativebit.git
-git -C nativebit checkout --detach ac34ade7b88b1de6336ebf6cd19071d01735c252
+git -C nativebit checkout --detach a8ee25859ba6e36963e376d00e2e678edcc8a526
 python3 -B nativebit/scripts/package_sdk.py
 cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
 ```
@@ -102,7 +102,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-锁定的 SDK 来自 NativeBit 8.2 提交 [`ac34ade`](https://github.com/z23cc/nativebit/commit/ac34ade7b88b1de6336ebf6cd19071d01735c252)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `3b4b3b2b18b7b0434aeaf053861f4c5fa78f4920ca9f80155b054e3648627c16`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 8.3 提交 [`a8ee258`](https://github.com/z23cc/nativebit/commit/a8ee25859ba6e36963e376d00e2e678edcc8a526)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `288e000684fb3292f8e4a502fec3fee0aebc9bb943daf40b987ce6ea90d728a9`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 28 项共享测试。
 
