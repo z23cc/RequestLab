@@ -62,7 +62,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit 7.8 本地提交 `86261ee`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `3a4954a5da0eedc4b59437495f4e0d1966536dc2d470fa658c76100e34c74782`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+随包 SDK 来自 NativeBit 7.8 本地提交 `4f3ce9b`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `59d16eb36cd57ea3d28eff424987a7c4e774d6fecc630b28528b2f81a3925e46`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 19 项共享测试。
 
