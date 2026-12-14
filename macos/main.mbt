@@ -13,9 +13,9 @@ fn main {
   let client = @http_client.Client::new()
   defer client.dispose()
   defer flush_history()
-  let base = @app.application()
+  let base = @app.work_app()
   // A reply may be the last event before the window closes.
-  let app : @element.App[@app.State, @app.Msg] = {
+  let app : @element.App[@app.Workspace, @app.WorkMsg] = {
     ..base,
     update: (state, msg) => {
       let next = (base.update)(state, msg)
@@ -30,15 +30,15 @@ fn main {
   }
   let initial = (base.update)(
     (base.update)(
-      @app.initial_state(),
-      @app.RestoreAppearance(read_appearance()),
+      @app.workspace(),
+      @app.Host(@app.RestoreAppearance(read_appearance())),
     ),
-    @app.Restore(@utf8.decode_lossy(read_history())),
+    @app.Host(@app.Restore(@utf8.decode_lossy(read_history()))),
   )
-  let source : @element.WindowSource[@app.State, @app.Msg] = @element.WindowSource::new(
+  let source : @element.WindowSource[@app.Workspace, @app.WorkMsg] = @element.WindowSource::new(
     state => {
       match client.poll(state.request()) {
-        Some((id, result)) => Message(@app.Reply(id, result))
+        Some((id, result)) => Message(@app.Host(@app.Reply(id, result)))
         None => Waiting
       }
     },
@@ -47,7 +47,7 @@ fn main {
   @host.run_with_commands(
     app,
     initial,
-    @app.commands(),
+    @app.work_commands(),
     source~,
     nbax_v4=true,
     title="RequestLab",

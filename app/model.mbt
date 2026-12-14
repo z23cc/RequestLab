@@ -28,6 +28,7 @@ pub struct State {
   priv list_key : UInt64
   priv json_error : Bool
   priv error_focus_key : UInt64
+  priv find_focus_key : UInt64
   priv width : Int32
   priv height : Int32
   priv pending : Array[@element.AppCommand]
@@ -93,6 +94,7 @@ pub fn initial_state(
     list_key: 1000UL,
     json_error: false,
     error_focus_key: 5000UL,
+    find_focus_key: 0UL,
     width: width.to_int(),
     height: height.to_int(),
     pending: [],

@@ -1,8 +1,8 @@
 ///|
-let driver : @host.WebDriver[@app.State, @app.Msg] = @host.WebDriver::new(
+let driver : @host.WebDriver[@app.Workspace, @app.WorkMsg] = @host.WebDriver::new(
   nbax_v4=true,
   on_viewport=(rt, w_px, h_px, scale) => {
-    if @app.resize(rt.state(), w_px, h_px, scale) is Some(msg) {
+    if @app.work_resize(rt.state(), w_px, h_px, scale) is Some(msg) {
       rt.dispatch_msg(msg)
     }
   },
@@ -25,12 +25,16 @@ pub fn nb_wb_init(
 ) -> Int32 {
   driver.init(dpr, primary_mod, shell_caps, scale => {
     driver.runtime_with_commands(
-      @app.application(),
-      @app.initial_state(width=vw, height=vh),
+      @app.work_app(),
+      @app.workspace(
+        width=vw,
+        height=vh,
+        primary=primary_mod.reinterpret_as_uint(),
+      ),
       vw,
       vh,
       scale,
-      @app.commands(),
+      @app.work_commands(),
     )
   })
 }

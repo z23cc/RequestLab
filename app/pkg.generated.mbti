@@ -16,6 +16,14 @@ pub fn initial_state(width? : Float, height? : Float, url? : String) -> State
 
 pub fn resize(State, Int32, Int32, Float) -> Msg?
 
+pub fn work_app() -> @element.App[Workspace, WorkMsg]
+
+pub fn work_commands() -> @element.CommandBindings[Workspace, WorkMsg]
+
+pub fn work_resize(Workspace, Int32, Int32, Float) -> WorkMsg?
+
+pub fn workspace(width? : Float, height? : Float, primary? : UInt32) -> Workspace
+
 // Errors
 
 // Types and methods
@@ -56,6 +64,28 @@ pub fn State::appearance(Self) -> Int32
 pub fn State::history_json(Self) -> String
 pub fn State::history_revision(Self) -> Int32
 pub fn State::request(Self) -> (Int32, @http.Request)?
+
+pub(all) enum WorkMsg {
+  Draft(UInt64, Msg)
+  Host(Msg)
+  SelectTab(UInt64)
+  Invoke(UInt64, String)
+  Palette(@base.CommandPaletteEvent)
+  NewTab
+  CloseTab
+  NextTab
+  FocusFind
+}
+
+pub struct Workspace {
+  // private fields
+}
+pub fn Workspace::actions_json(Self) -> String
+pub fn Workspace::appearance(Self) -> Int32
+pub fn Workspace::history_json(Self) -> String
+pub fn Workspace::history_revision(Self) -> Int32
+pub fn Workspace::invoke(Self, String) -> WorkMsg?
+pub fn Workspace::request(Self) -> (Int32, @http.Request)?
 
 // Type aliases
 

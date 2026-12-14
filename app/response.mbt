@@ -33,6 +33,14 @@ fn search(s : State, t : @base.Theme) -> @element.Element[Msg] {
         input_h_pt=28.0,
         show_clear=true,
       )
+      .key(
+        if s.find_focus_key == 0UL {
+          0UL
+        } else {
+          0x300000UL + s.find_focus_key
+        },
+      )
+      .focus_scope(autofocus=s.find_focus_key != 0UL)
       .w_pt(0.0)
       .flex_grow(1.0),
       label(

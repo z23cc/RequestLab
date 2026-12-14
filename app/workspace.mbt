@@ -1,0 +1,273 @@
+///|
+/// The host sees one HTTP source and one ordered clipboard channel per window.
+/// Their counters survive removal of the originating draft.
+pub struct Workspace {
+  priv tabs : @element.ModuleSet[State]
+  priv ticket : Int32
+  priv copy_id : UInt64
+  priv primary : UInt32
+  priv palette : @base.CommandPaletteModel
+  priv choices : Array[@base.CommandItem]
+}
+
+///|
+pub(all) enum WorkMsg {
+  Draft(UInt64, Msg)
+  Host(Msg)
+  SelectTab(UInt64)
+  Invoke(UInt64, String)
+  Palette(@base.CommandPaletteEvent)
+  NewTab
+  CloseTab
+  NextTab
+  FocusFind
+}
+
+///|
+pub fn workspace(
+  width~ : Float = 900.0,
+  height~ : Float = 600.0,
+  primary~ : UInt32 = @engine.mod_meta,
+) -> Workspace {
+  {
+    tabs: @element.ModuleSet::new(initial_state(width~, height~)),
+    ticket: 0,
+    copy_id: 0UL,
+    primary,
+    palette: @base.CommandPaletteModel::closed(),
+    choices: [],
+  }
+}
+
+///|
+pub fn Workspace::request(self : Workspace) -> (Int32, @http.Request)? {
+  for id in self.tabs.ids() {
+    if self.tabs.get(id) is Some(s) && s.request() is Some(req) {
+      return Some(req)
+    }
+  }
+  None
+}
+
+///|
+pub fn Workspace::appearance(self : Workspace) -> Int32 {
+  self.tabs.active().appearance()
+}
+
+///|
+pub fn Workspace::history_json(self : Workspace) -> String {
+  self.tabs.active().history_json()
+}
+
+///|
+pub fn Workspace::history_revision(self : Workspace) -> Int32 {
+  self.tabs.active().history_revision()
+}
+
+///|
+pub fn work_resize(
+  w : Workspace,
+  width : Int32,
+  height : Int32,
+  scale : Float,
+) -> WorkMsg? {
+  resize(w.tabs.active(), width, height, scale).map(event => Host(event))
+}
+
+///|
+fn share(s : State, source : State) -> State {
+  {
+    ..s,
+    dark: source.dark,
+    compact: source.compact,
+    history: source.history,
+    revision: source.revision,
+  }
+}
+
+///|
+fn apply_draft(w : Workspace, id : UInt64, msg : Msg) -> Workspace {
+  guard w.tabs.get(id) is Some(s) else { return w }
+  let before = match msg {
+    Send | Input(Submit(_)) => {
+      guard w.request() is None else { return w }
+      { ..s, ticket: w.ticket, }
+    }
+    Copy => { ..s, copy_id: w.copy_id, }
+    _ => s
+  }
+  let next = update(before, msg)
+  let mut tabs = w.tabs.replace(id, next)
+  // Shared values are immutable snapshots. Only broadcast window-level changes.
+  if next.revision != s.revision ||
+    next.appearance() != s.appearance() ||
+    msg is Restore(_) {
+    for other in tabs.ids() {
+      if other != id {
+        tabs = tabs.update(other, next, share)
+      }
+    }
+  }
+  {
+    ..w,
+    tabs,
+    ticket: w.ticket.max(next.ticket),
+    copy_id: w.copy_id.max(next.copy_id),
+  }
+}
+
+///|
+fn deliver(w : Workspace, msg : Msg) -> Workspace {
+  match msg {
+    Reply(ticket, _) => {
+      for id in w.tabs.ids() {
+        if w.tabs.get(id) is Some(s) &&
+          s.ticket == ticket &&
+          s.phase is Loading(_) {
+          return apply_draft(w, id, msg)
+        }
+      }
+      w
+    }
+    Ack(token, _) => {
+      for id in w.tabs.ids() {
+        if w.tabs.get(id) is Some(s) &&
+          s.copy_id == token &&
+          !s.pending.is_empty() {
+          return apply_draft(w, id, msg)
+        }
+      }
+      w
+    }
+    Resize(_, _) => {
+      let mut tabs = w.tabs
+      for id in tabs.ids() {
+        tabs = tabs.update(id, msg, update)
+      }
+      { ..w, tabs, }
+    }
+    RestoreAppearance(_) | Restore(_) => apply_draft(w, w.tabs.active_id(), msg)
+    _ => w
+  }
+}
+
+///|
+fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
+  let id = w.tabs.active_id()
+  let s = w.tabs.active()
+  match msg {
+    Host(event) => deliver(w, event)
+    Palette(Open) => {
+      guard !w.palette.open && !composing(s) else { return w }
+      let actions = catalog(w)
+      // Preserve row identity even if an inactive tab finishes a request.
+      let choices = actions
+        .items()
+        .filter(item => actions.id_for(item.id) != Some("palette.open"))
+      let (palette, _) = @base.command_palette_update(w.palette, Open, choices)
+      { ..w, choices, palette, }
+    }
+    Palette(event) => {
+      guard w.palette.open else { return w }
+      let (palette, outcome) = @base.command_palette_update(
+        w.palette,
+        event,
+        w.choices,
+      )
+      let next = {
+        ..w,
+        palette,
+        choices: if palette.open {
+          w.choices
+        } else {
+          []
+        },
+      }
+      if outcome is Run(command) && catalog(next).id_for(command) is Some(key) {
+        return work_update(next, Invoke(id, key))
+      }
+      next
+    }
+    Invoke(owner, key) => {
+      guard owner == id && catalog(w).resolve(key) is Some(action) else {
+        return w
+      }
+      work_update(w, action)
+    }
+    _ if w.palette.open => w
+    Draft(owner, event) => {
+      guard owner == id else { return w }
+      match event {
+        Reply(_, _)
+        | Ack(_, _)
+        | Resize(_, _)
+        | Restore(_)
+        | RestoreAppearance(_) => w
+        _ => apply_draft(w, id, event)
+      }
+    }
+    SelectTab(target) =>
+      if composing(s) {
+        w
+      } else {
+        { ..w, tabs: w.tabs.activate(target), }
+      }
+    NewTab => {
+      guard !composing(s) && w.tabs.length() < max_tabs else { return w }
+      let blank = initial_state(
+        width=Float::from_int(s.width),
+        height=Float::from_int(s.height),
+      )
+      { ..w, tabs: w.tabs.open(share(blank, s)), }
+    }
+    CloseTab => if composing(s) { w } else { { ..w, tabs: w.tabs.close(id), } }
+    NextTab => {
+      let ids = w.tabs.ids()
+      for i, target in ids {
+        if target == id {
+          return work_update(w, SelectTab(ids[(i + 1) % ids.length()]))
+        }
+      }
+      w
+    }
+    FocusFind =>
+      {
+        ..w,
+        tabs: w.tabs.replace(id, {
+          ..s,
+          find_focus_key: s.find_focus_key + 1UL,
+        }),
+      }
+  }
+}
+
+///|
+pub fn work_app() -> @element.App[Workspace, WorkMsg] {
+  {
+    update: work_update,
+    view: work_view,
+    on_host: signal => {
+      match signal {
+        ViewportChanged(w, h, scale) => Some(Host(viewport(w, h, scale)))
+        _ => None
+      }
+    },
+  }
+}
+
+///|
+pub fn work_commands() -> @element.CommandBindings[Workspace, WorkMsg] {
+  {
+    pending: w => {
+      let pending : Array[@element.AppCommand] = []
+      for id in w.tabs.ids() {
+        if w.tabs.get(id) is Some(s) {
+          pending.append(s.pending)
+        }
+      }
+      pending
+    },
+    on_result: (id, result) => Host(Ack(id, result)),
+    append: None,
+  }
+}

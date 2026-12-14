@@ -68,6 +68,7 @@ fn request_bar(
   s : State,
   t : @base.Theme,
   busy : Bool,
+  disabled~ : Bool = false,
 ) -> @element.Element[Msg] {
   let selector = @base.segmented_control(
     "Method",
@@ -114,6 +115,7 @@ fn request_bar(
         t
       },
       102UL,
+      disabled~,
       primary=true,
     )
     .h_pt(40.0)
@@ -170,19 +172,7 @@ fn view(s : State) -> @element.Element[Msg] {
   let busy = s.phase is Loading(_)
   let bar_h = if s.width < 530 { 80.0F + t.space(Sm) } else { 40.0F }
   let height = Float::from_int(s.height) - 2.0 * (pad + gap) - 34.0 - bar_h
-  let edit_h = if wide {
-    height
-  } else {
-    let min_h : Float = if s.pane == History {
-      (104.0F + Float::from_int(s.history.length()) * 30.0).max(156.0)
-    } else {
-      156.0
-    }
-    ((height - gap) * 0.45).max(min_h).min(320.0)
-  }
-  let reply_h = if wide { height } else { (height - gap - edit_h).max(100.0) }
-  let left = card(editor(s, t, busy, edit_h - 2.0 * t.space(Md)), t, edit_h)
-  let right = card(response(s, t, reply_h - 2.0 * t.space(Md)), t, reply_h)
+  let (left, right) = draft_cards(s, t, wide, gap, busy, height)
   let panels = if wide {
     @base.row(
       [left.w_pt(0.0).flex_grow(1.0), right.w_pt(0.0).flex_grow(1.0)],
@@ -201,4 +191,29 @@ fn view(s : State) -> @element.Element[Msg] {
     .bg(t.bg_surface)
     .overflow(Clip)
   @base.focus_scope(page)
+}
+
+///|
+fn draft_cards(
+  s : State,
+  t : @base.Theme,
+  wide : Bool,
+  gap : Float,
+  busy : Bool,
+  height : Float,
+) -> (@element.Element[Msg], @element.Element[Msg]) {
+  let edit_h = if wide {
+    height
+  } else {
+    let min_h : Float = if s.pane == History {
+      (104.0F + Float::from_int(s.history.length()) * 30.0).max(156.0)
+    } else {
+      156.0
+    }
+    ((height - gap) * 0.45).max(min_h).min(320.0)
+  }
+  let reply_h = if wide { height } else { (height - gap - edit_h).max(100.0) }
+  let left = card(editor(s, t, busy, edit_h - 2.0 * t.space(Md)), t, edit_h)
+  let right = card(response(s, t, reply_h - 2.0 * t.space(Md)), t, reply_h)
+  (left, right)
 }

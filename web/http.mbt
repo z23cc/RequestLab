@@ -46,13 +46,13 @@ pub fn receive(id : Int32, status : Int32, ms : Int32, text : String) -> Int32 {
   } else {
     Ok({ status, elapsed_ms: ms, body: text, })
   }
-  driver.post_message(@app.Reply(id, result)).to_int()
+  driver.post_message(@app.Host(@app.Reply(id, result))).to_int()
 }
 
 ///|
 #export_name("restore_history")
 pub fn restore_history(raw : String) -> Int32 {
-  driver.post_message(@app.Restore(raw)).to_int()
+  driver.post_message(@app.Host(@app.Restore(raw))).to_int()
 }
 
 ///|
@@ -88,5 +88,5 @@ pub fn appearance() -> Int32 {
 ///|
 #export_name("restore_appearance")
 pub fn restore_appearance(bits : Int32) -> Int32 {
-  driver.post_message(@app.RestoreAppearance(bits)).to_int()
+  driver.post_message(@app.Host(@app.RestoreAppearance(bits))).to_int()
 }
