@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.13
+# RequestLab · Phase 7.14
 
 [NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例，支持 GET 与 JSON POST。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -11,7 +11,7 @@ RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文�
 ```sh
 git clone https://github.com/z23cc/RequestLab.git
 git clone https://github.com/z23cc/nativebit.git
-git -C nativebit checkout --detach 5d72a9f777aa3e3d7c6a3a9eadafb6376faacea5
+git -C nativebit checkout --detach 08823f612d065fc6060a28225c1b63250c4e68fb
 python3 -B nativebit/scripts/package_sdk.py
 cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
 ```
@@ -70,7 +70,13 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 加上 `--damage` 后，可以同时查看视图构建、布局和最终画布更新。交付包的 `Evidence/damage.json` 分别记录首次显示、连续编辑 URL、并发请求三个场景。每个场景从新会话开始。
 
-在 1024 × 768 的测试视口连续替换 URL 20 次，两端各接受 42 帧，首次全屏提交，随后局部更新 41 次。Chromium 的 `paintedPixels` 为 936,778，WebKit 为 937,408。全部整帧提交时各为 33,030,144 像素。这里计算的是写入显示画布的面积，不能用它推算帧率或功耗。macOS 仍按整帧绘制。
+在 1024 × 768 的测试视口连续替换 URL 20 次，两端各接受 42 帧，首次全屏提交，随后局部更新 41 次。Chromium 的 `paintedPixels` 为 936,778，WebKit 为 937,408。全部整帧提交时各为 33,030,144 像素。这里计算的是写入显示画布的面积，不能用它推算帧率或功耗。macOS 默认按整帧绘制。
+
+### macOS 局部重绘
+
+从交付包根目录运行 `NATIVEBIT_METAL_DAMAGE=1 macOS/RequestLab.app/Contents/MacOS/RequestLab`。退出窗口后可在终端查看 `NB_METAL_DAMAGE`。计数对应场景绘制区域，使用保留纹理时仍要整张复制到显示目标。去掉环境变量恢复默认路径。
+
+`Evidence/metal-bench.json` 保存 NativeBit 工作台和 4K 网格基准的五轮原始数据。每个场景的第一个数组为默认路径，第二个数组为局部重绘。W5 测量 5K 输入，W2 测量长列表滚动。结果反映这台 Mac 的基准负载，不能直接推算 RequestLab 的帧率。
 
 ## 外观和键盘
 
@@ -94,7 +100,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-锁定的 SDK 来自 NativeBit 7.13 提交 [`5d72a9f`](https://github.com/z23cc/nativebit/commit/5d72a9f777aa3e3d7c6a3a9eadafb6376faacea5)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `f2c8cf58682717b28ef4e5f4907c775998d88c2c580ddd97f7238b25011ce301`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 7.14 提交 [`08823f6`](https://github.com/z23cc/nativebit/commit/08823f612d065fc6060a28225c1b63250c4e68fb)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `4459cd21e915aca93b75e1b323e08f13a0ee6bf01b0fda1cfd1cf76402676667`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 28 项共享测试。
 
