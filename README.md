@@ -1,14 +1,26 @@
 # RequestLab · Phase 7.9
 
-独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
+[NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例，支持 GET 与 JSON POST。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
-[直接运行](#运行交付包) · [严格复建](#从源码复建) · [UI 回放](#ui-回放) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
+[从 GitHub 开始](#从-github-开始) · [运行交付包](#运行交付包) · [严格复建](#从源码复建) · [UI 回放](#ui-回放) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
 
-RequestLab 独立于 SDK 的四套模板，当前支持 macOS 和 Web。`RequestLab/` 内含应用源码、测试和 [`nativebit.lock`](nativebit.lock)。交付包另含 `macOS/`、`Web/` 和 `nativebit-sdk-0.1.0.zip`。从独立源码仓库开始时，把仓库目录命名为 `RequestLab`，将匹配的 SDK ZIP 放在同级目录，从两者的父目录执行复建命令。
+## 从 GitHub 开始
+
+RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文件](nativebit.lock)。请在一个空目录中使用 Git、MoonBit、Python 3、Node.js 和 C 编译器执行以下命令。若已克隆 RequestLab，从它的父目录开始，跳过第一行。
+
+```sh
+git clone https://github.com/z23cc/RequestLab.git
+git clone https://github.com/z23cc/nativebit.git
+git -C nativebit checkout --detach 0f94474d88d3a300f81fb097027e7a3e65f1df6d
+python3 -B nativebit/scripts/package_sdk.py
+cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
+```
+
+接着在同一目录执行[从源码复建](#从源码复建)中的命令。Web 打包完成后，运行 `python3 RequestLab/tests/fixture.py --site WebBuild`，打开 [本地页面](http://127.0.0.1:36491/)，点 **Send** 查看回显。按 Ctrl+C 停止服务。
 
 ## 运行交付包
 
-从解压后的交付包根目录启动本机测试服务。需要 Python 3，端口 36491 须空闲。若端口已有相同的测试服务，复用该服务即可测试接口。要查看本次打包的界面，请确认服务指向本次解压的 `Web` 目录。
+如果拿到的是含有 `RequestLab/`、`macOS/`、`Web/` 和 SDK ZIP 的交付包，从解压后的根目录启动本机测试服务。需要 Python 3，端口 36491 须空闲。若端口已有相同的测试服务，复用该服务即可测试接口。要查看本次打包的界面，请确认服务指向本次解压的 `Web` 目录。
 
 ```sh
 python3 RequestLab/tests/fixture.py --site Web
@@ -62,9 +74,9 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit 7.9 本地提交 `0f94474`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `b82dcb618beae7e0daaf676208c916b55d43862bc11e5302a300b84db7cd773d`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 7.9 提交 [`0f94474`](https://github.com/z23cc/nativebit/commit/0f94474d88d3a300f81fb097027e7a3e65f1df6d)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `b82dcb618beae7e0daaf676208c916b55d43862bc11e5302a300b84db7cd773d`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
-本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 22 项共享测试。
+本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 22 项共享测试。
 
 ```sh
 unzip nativebit-sdk-0.1.0.zip -d SDK
