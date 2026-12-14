@@ -1,5 +1,6 @@
 import {
   "z23cc/RequestLab/app",
+  "z23cc/nativebit/element",
   "z23cc/nativebit/http",
   "z23cc/nativebit/platform/web" @host,
 }

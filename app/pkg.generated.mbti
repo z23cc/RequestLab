@@ -16,7 +16,7 @@ pub fn initial_state(width? : Float, height? : Float, url? : String) -> State
 
 pub fn resize(State, Int32, Int32, Float) -> Msg?
 
-pub fn work_app() -> @element.App[Workspace, WorkMsg]
+pub fn work_app(on_updates? : (Array[(String, @element.ViewMemoStats)]) -> Unit) -> @element.App[Workspace, WorkMsg]
 
 pub fn work_commands() -> @element.CommandBindings[Workspace, WorkMsg]
 

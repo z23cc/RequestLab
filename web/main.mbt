@@ -1,4 +1,13 @@
 ///|
+let updates : Ref[Array[(String, @element.ViewMemoStats)]] = Ref::Ref([])
+
+///|
+#export_name("nb_view_updates_json")
+pub fn nb_view_updates_json() -> String {
+  @element.view_updates_json(updates.val)
+}
+
+///|
 let driver : @host.WebDriver[@app.Workspace, @app.WorkMsg] = @host.WebDriver::new(
   nbax_v4=true,
   on_viewport=(rt, w_px, h_px, scale) => {
@@ -24,8 +33,9 @@ pub fn nb_wb_init(
   shell_caps : Int32,
 ) -> Int32 {
   driver.init(dpr, primary_mod, shell_caps, scale => {
+    updates.val = []
     driver.runtime_with_commands(
-      @app.work_app(),
+      @app.work_app(on_updates=rows => updates.val = rows),
       @app.workspace(
         width=vw,
         height=vh,
@@ -59,6 +69,7 @@ pub fn nb_wb_needs_frame() -> Int32 {
 ///|
 #export_name("nb_wb_dispose")
 pub fn nb_wb_dispose() -> Int32 {
+  updates.val = []
   driver.dispose()
 }
 

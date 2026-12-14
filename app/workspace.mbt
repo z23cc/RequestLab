@@ -308,11 +308,22 @@ fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
 }
 
 ///|
-pub fn work_app() -> @element.App[Workspace, WorkMsg] {
+pub fn work_app(
+  on_updates? : (Array[(String, @element.ViewMemoStats)]) -> Unit,
+) -> @element.App[Workspace, WorkMsg] {
   let views = WorkViews::new()
   {
     update: work_update,
-    view: w => views.render(w),
+    view: w => {
+      let root = views.render(w)
+      if on_updates is Some(report) {
+        report([
+          ("editor", views.editor.stats()),
+          ("response", views.response.stats()),
+        ])
+      }
+      root
+    },
     on_host: signal => {
       match signal {
         ViewportChanged(w, h, scale) => Some(Host(viewport(w, h, scale)))
