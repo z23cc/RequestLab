@@ -100,3 +100,36 @@ test "URL and duplicate header errors preserve the active pane and body selectio
     assert_eq(failed.payload.edit.edit, edit)
   }
 }
+
+///|
+test "invalid Send and repeated Format focus the JSON editor at the error" {
+  let text = "[\"🙂\", ?]"
+  let draft = update(update(initial_state(), SetMethod(Post)), Open(Headers))
+  let draft = update(draft, EditBody(Edit(@engine.TextEditState::new(text~))))
+  let rt = @element.Runtime::new(application(), draft, 900.0, 600.0, 1.0)
+  rt.set_ax_capture(true)
+  let shaper = @engine.DeterministicMetricsShaper::new()
+  let render = fn(tick) raise {
+    assert_true(rt.frame([], tick, shaper, _ => Accepted) is Some(Accepted))
+    rt.capture_ax_snapshot().unwrap()
+  }
+  let first = render(1UL)
+  guard first.nodes.filter(n => n.label == "Request URL") is [url] else {
+    fail("expected the URL field")
+  }
+  for i, action in ["Send", "Format", "Format"] {
+    let tick = 2UL + 2UL * i.to_uint64()
+    assert_true(rt.apply_ax_action(Focus(url.packed_id)))
+    let before = render(tick)
+    assert_true(before.nodes.any(n => n.label == "Request URL" && n.focused))
+    guard before.nodes.filter(n => n.label == action) is [button] else {
+      fail("missing \{action} button")
+    }
+    assert_true(rt.apply_ax_action(Press(button.packed_id)))
+    let after = render(tick + 1UL)
+    guard after.nodes.filter(n => n.label == "JSON body" && n.focused) is [body] else {
+      fail("\{action} did not focus the JSON body")
+    }
+    assert_eq((body.value, body.sel_start, body.sel_len), (text, 7, 0))
+  }
+}
