@@ -1,4 +1,6 @@
-# RequestLab · Phase 7.14
+# RequestLab · Phase 7.15
+
+本版锁定 NativeBit 7.15，继续使用 macOS 和 Web 两个入口。Windows D3D11 局部重绘在 NativeBit 工作台与宿主测试中验证，RequestLab 不提供 Windows 客户端。
 
 [NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例，支持 GET 与 JSON POST。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -11,7 +13,7 @@ RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文�
 ```sh
 git clone https://github.com/z23cc/RequestLab.git
 git clone https://github.com/z23cc/nativebit.git
-git -C nativebit checkout --detach 08823f612d065fc6060a28225c1b63250c4e68fb
+git -C nativebit checkout --detach 289be96155d5524a3df2ab15c517851c1b879cbd
 python3 -B nativebit/scripts/package_sdk.py
 cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
 ```
@@ -76,7 +78,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 从交付包根目录运行 `NATIVEBIT_METAL_DAMAGE=1 macOS/RequestLab.app/Contents/MacOS/RequestLab`。退出窗口后可在终端查看 `NB_METAL_DAMAGE`。计数对应场景绘制区域，使用保留纹理时仍要整张复制到显示目标。去掉环境变量恢复默认路径。
 
-`Evidence/metal-bench.json` 保存 NativeBit 工作台和 4K 网格基准的五轮原始数据。每个场景的第一个数组为默认路径，第二个数组为局部重绘。W5 测量 5K 输入，W2 测量长列表滚动。结果反映这台 Mac 的基准负载，不能直接推算 RequestLab 的帧率。
+`Evidence/metal-bench.json` 保存 NativeBit 7.14 工作台和 4K 网格基准的五轮原始数据。每个场景的第一个数组为默认路径，第二个数组为局部重绘。W5 测量 5K 输入，W2 测量长列表滚动。结果反映这台 Mac 的基准负载，不能直接推算 RequestLab 的帧率。
 
 ## 外观和键盘
 
@@ -100,7 +102,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-锁定的 SDK 来自 NativeBit 7.14 提交 [`08823f6`](https://github.com/z23cc/nativebit/commit/08823f612d065fc6060a28225c1b63250c4e68fb)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `4459cd21e915aca93b75e1b323e08f13a0ee6bf01b0fda1cfd1cf76402676667`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 7.15 提交 [`289be96`](https://github.com/z23cc/nativebit/commit/289be96155d5524a3df2ab15c517851c1b879cbd)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `4c74530f071e6863b3f67363718e9636e184aadd1233290c936a6da5d0d20feb`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 28 项共享测试。
 
