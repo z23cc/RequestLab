@@ -1,8 +1,8 @@
-# RequestLab · Phase 7.4
+# RequestLab · Phase 7.5
 
 独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
-[直接运行](#运行交付包) · [严格复建](#从源码复建) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
+[直接运行](#运行交付包) · [严格复建](#从源码复建) · [UI 回放](#ui-回放) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
 
 RequestLab 独立于 SDK 的四套模板，当前支持 macOS 和 Web。`RequestLab/` 内含应用源码、测试和 [`nativebit.lock`](nativebit.lock)。交付包另含 `macOS/`、`Web/` 和 `nativebit-sdk-0.1.0.zip`。从独立源码仓库开始时，把仓库目录命名为 `RequestLab`，将匹配的 SDK ZIP 放在同级目录，从两者的父目录执行复建命令。
 
@@ -44,7 +44,7 @@ python3 RequestLab/tests/fixture.py --site Web
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit [`928d032`](https://github.com/z23cc/nativebit/commit/928d03214450f9c7a4e4bab7055bd3cbeac00ae2)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `feaa64c4ca6af5a40557d8aa86090f769447ca16d8bf8337895013393ae2f40e`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+随包 SDK 来自 NativeBit 7.5 本地提交 `b0b7313`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `63cfcc79f9d0351ba483d3b85ecd11bbcc438946aac043375630e157094ce891`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 13 项共享测试。
 
@@ -59,6 +59,29 @@ python3 -B SDK/scripts/nativebit.py doctor RequestLab --target macos --locked
 python3 -B SDK/scripts/nativebit.py probe RequestLab --locked
 python3 -B SDK/scripts/nativebit.py package RequestLab --target macos --out-dir MacBuild --locked
 ```
+
+## UI 回放
+
+在交付包根目录按上文解压 SDK。首次安装需要 npm 和网络，运行回放无需启动本地测试服务。外置工具目录使 SDK 保持只读。
+
+```sh
+mkdir tools
+cp SDK/bench/web/package*.json tools/
+npm ci --prefix tools --ignore-scripts --no-audit --no-fund
+tools/node_modules/.bin/playwright install chromium webkit
+export NODE_PATH="$PWD/tools/node_modules"
+cli=SDK/scripts/nativebit.py
+python3 -B "$cli" inspect RequestLab --locked --out inspect.json
+python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/ui.json --out-dir run
+python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/ui.json --browser webkit
+# 以下两步分别用于审阅后录制和后续对比
+python3 -B "$cli" test-ui RequestLab --locked --record
+python3 -B "$cli" test-ui RequestLab --locked
+# macOS 离屏首帧
+python3 -B "$cli" snapshot RequestLab --locked --target macos --out native.png
+```
+
+[20 步脚本](tests/ui.json)用含 emoji 的长正文触发 JSON 诊断，检查 Send 和 Format 后编辑器是否聚焦在 UTF-16 偏移 7。随后用键盘修正正文，验证格式、深色主题、POST 状态与中文响应。浏览器内的固定响应不测真实耗时。三张画布快照及语义树分别命名为 error、corrected、response。请分别审阅每种浏览器和环境的基线，拒绝重复写入。失败时查看输出目录的 report.json、当前画面和差异图。交付包的 Evidence 提供本次生成的示例，不能代替本机审阅。
 
 ## 本机网络测试
 

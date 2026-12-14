@@ -1,0 +1,25 @@
+{
+  "responses": [{"method": "POST", "url": "https://nativebit.test/api/status", "status": 200, "body": "{\"message\":\"你好，NativeBit\"}"}],
+  "steps": [
+    {"action": "click", "target": "POST"},
+    {"action": "fill", "target": "JSON body", "value": "[\"🙂\", ?\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n]"},
+    {"action": "click", "target": {"role": "tab", "label": "Headers"}},
+    {"action": "click", "target": "Send"},
+    {"action": "assert", "target": "JSON body", "focused": true, "selection": [7, 7]},
+    {"action": "snapshot", "name": "error"},
+    {"action": "click", "target": "Format"},
+    {"action": "assert", "target": "JSON body", "focused": true, "selection": [7, 7]},
+    {"action": "key", "key": "Delete"},
+    {"action": "type", "text": "42"},
+    {"action": "click", "target": "Format"},
+    {"action": "assert", "target": "JSON body", "value": "[\n  \"🙂\",\n  42\n]"},
+    {"action": "click", "target": "Dark mode"},
+    {"action": "snapshot", "name": "corrected"},
+    {"action": "assert", "target": "Dark mode", "checked": true},
+    {"action": "fill", "target": "Request URL", "value": "https://nativebit.test/api/status"},
+    {"action": "click", "target": "Send"},
+    {"action": "waitFor", "text": "HTTP 200"},
+    {"action": "waitFor", "text": "Line 1: {\"message\":\"你好，NativeBit\"}"},
+    {"action": "snapshot", "name": "response"}
+  ]
+}
