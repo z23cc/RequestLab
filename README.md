@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.8
+# RequestLab · Phase 7.9
 
 独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -28,7 +28,7 @@ python3 RequestLab/tests/fixture.py --site Web
 
 点 **+ New** 打开新草稿，最多四个标签。每个标签保留地址、请求头、正文、响应和搜索条件。历史和外观由窗口共享。草稿只在内存中保存，点 **Close** 会丢弃当前草稿，最后一个标签无法关闭。
 
-一个窗口同时最多发送一个请求。切换标签后原请求可以继续，带省略号的标签表示正在等待。此时可以在其他标签编辑草稿。回到原标签按 **Cancel** 或 Escape 可停止等待，关闭该标签也会停止等待。迟到的响应不会写入新标签。
+每个标签可独立发送一个请求，窗口最多同时等待四个请求。切换标签后原请求可以继续，带省略号的标签表示正在等待。此时可以在其他标签编辑并发送。试着先发送 /slow，再新建标签发送 /status，后发的请求可先完成。回到原标签按 **Cancel** 或 Escape 可停止等待，关闭该标签也会停止等待。迟到的响应不会写入新标签。
 
 点 **Jump to** 按请求名称、GET 或 POST、地址片段定位草稿。列表仅显示通过校验的地址，省略查询串和片段。按上下键选择，回车切换，或直接点击选项。Esc 和点击面板外部都会关闭搜索并清空查询，不切换草稿。搜索期间暂停底层命令，并从无障碍树中隐藏暂时不可用的编辑区、请求标签和外观开关。后台请求仍可完成。
 
@@ -62,9 +62,9 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit 7.8 提交 `d5d39fb`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `b4901edca025ba290cb7d584520262ea695c96bdbb375567090bf9fbaf3d2f76`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+随包 SDK 来自 NativeBit 7.9 本地提交 `0f94474`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `b82dcb618beae7e0daaf676208c916b55d43862bc11e5302a300b84db7cd773d`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
-本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 20 项共享测试。
+本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 22 项共享测试。
 
 ```sh
 unzip nativebit-sdk-0.1.0.zip -d SDK
@@ -93,6 +93,7 @@ python3 -B "$cli" actions RequestLab --locked
 python3 -B "$cli" inspect RequestLab --locked --actions --script RequestLab/tests/workspace.json --out inspect.json
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/workspace.json --out-dir tabs
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/jump.json --out-dir jump
+python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/concurrent.json --out-dir concurrent
 # macOS 上使用 Meta 组合键
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/keyboard-macos.json --out-dir keys
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/ui.json --out-dir run
@@ -106,7 +107,7 @@ python3 -B "$cli" snapshot RequestLab --locked --target macos --out native.png
 
 [20 步脚本](tests/ui.json)用含 emoji 的长正文触发 JSON 诊断，检查 Send 和 Format 后编辑器是否聚焦在 UTF-16 偏移 7。随后用键盘修正正文，验证格式、深色主题、POST 状态与中文响应。浏览器内的固定响应不测真实耗时。三张画布快照及语义树分别命名为 error、corrected、response。请分别审阅每种浏览器和环境的基线，拒绝重复写入。失败时查看输出目录的 report.json、当前画面和差异图。交付包的 Evidence 提供本次生成的示例，不能代替本机审阅。
 
-[工作区脚本](tests/workspace.json)在 24 步内创建、切换和关闭两个标签，调用 `body.format` 和 `request.send`，检查 GET、POST 两份响应互相独立。[Mac 键盘脚本](tests/keyboard-macos.json)在 33 步内检验命令搜索、格式化、发送、查找、焦点恢复和输入框聚焦时关闭标签。[跳转脚本](tests/jump.json)在 34 步内验证筛选、焦点、空结果、键盘与指针选择、重复选择当前请求、取消和保留原始地址。`Evidence/actions.json` 为初始动作目录。两种浏览器的四个场景各有单独的报告、截图和语义树。
+[工作区脚本](tests/workspace.json)在 24 步内创建、切换和关闭两个标签，调用 `body.format` 和 `request.send`，检查 GET、POST 两份响应互相独立。[Mac 键盘脚本](tests/keyboard-macos.json)在 33 步内检验命令搜索、格式化、发送、查找、焦点恢复和输入框聚焦时关闭标签。[跳转脚本](tests/jump.json)在 34 步内验证筛选、焦点、空结果、键盘与指针选择、重复选择当前请求、取消和保留原始地址。`Evidence/actions.json` 为初始动作目录。[并发脚本](tests/concurrent.json)用 35 步检查同时等待、后发先到、单独取消和迟到结果。两种浏览器的五个场景各有单独的报告、截图和语义树。
 
 ## 本机网络测试
 
@@ -116,7 +117,7 @@ python3 -B "$cli" snapshot RequestLab --locked --target macos --out native.png
 node RequestLab/tests/web.mjs WebBuild
 ```
 
-macOS 另有 4 项传输测试。在项目和 SDK 之外使用新建的工作区，运行结束后返回交付包根目录。
+macOS 另有 5 项传输测试。在项目和 SDK 之外使用新建的工作区，运行结束后返回交付包根目录。
 
 ```sh
 mkdir Check && cd Check
