@@ -27,6 +27,7 @@ pub struct State {
   priv hits : Int32
   priv list_key : UInt64
   priv json_error : Bool
+  priv error_focus_key : UInt64
   priv width : Int32
   priv height : Int32
   priv pending : Array[@element.AppCommand]
@@ -91,6 +92,7 @@ pub fn initial_state(
     hits: 0,
     list_key: 1000UL,
     json_error: false,
+    error_focus_key: 5000UL,
     width: width.to_int(),
     height: height.to_int(),
     pending: [],
@@ -164,7 +166,13 @@ fn failed_draft(s : State, issue : @http.JsonIssue) -> State {
   } else {
     s.payload
   }
-  { ..failed, payload, pane: JsonBody, json_error: true, }
+  {
+    ..failed,
+    payload,
+    pane: JsonBody,
+    json_error: true,
+    error_focus_key: s.error_focus_key + 1UL,
+  }
 }
 
 ///|
