@@ -1,0 +1,44 @@
+{
+  "responses": [
+    {"method": "GET", "url": "https://nativebit.test/api/slow", "status": 200, "body": "{\"draft\":\"slow\"}", "delayMs": 1000},
+    {"method": "GET", "url": "https://nativebit.test/api/fast", "status": 201, "body": "{\"draft\":\"fast\"}", "delayMs": 350}
+  ],
+  "steps": [
+    {"action": "fill", "target": "Request URL", "value": "https://nativebit.test/api/slow"},
+    {"action": "invoke", "id": "tab.new"},
+    {"action": "fill", "target": "Request URL", "value": "https://nativebit.test/api/fast"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "invoke", "id": "request.send"},
+    {"action": "assert", "text": "Sending"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "invoke", "id": "request.send"},
+    {"action": "assert", "text": "Sending"},
+    {"action": "snapshot", "name": "both-loading"},
+    {"action": "waitFor", "text": "HTTP 201"},
+    {"action": "assert", "text": "Line 1: {\"draft\":\"fast\"}"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "assert", "text": "Sending"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "wait", "ms": 1000},
+    {"action": "assert", "text": "HTTP 201"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "assert", "text": "HTTP 200"},
+    {"action": "assert", "text": "Line 1: {\"draft\":\"slow\"}"},
+
+    {"action": "invoke", "id": "request.send"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "invoke", "id": "request.send"},
+    {"action": "assert", "text": "Sending"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "invoke", "id": "request.cancel"},
+    {"action": "assert", "text": "Cancelled"},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "assert", "text": "Sending"},
+    {"action": "waitFor", "text": "HTTP 201"},
+    {"action": "assert", "text": "Line 1: {\"draft\":\"fast\"}"},
+    {"action": "wait", "ms": 1000},
+    {"action": "invoke", "id": "tab.next"},
+    {"action": "assert", "text": "Cancelled"},
+    {"action": "snapshot", "name": "cancelled"}
+  ]
+}

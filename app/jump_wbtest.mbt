@@ -69,7 +69,7 @@ test "Jump isolates background actions and keeps Enter out of the URL editor" {
       Selector(@engine.sel_insert_newline),
     ]),
   ])
-  assert_true(rt.state().request() is None)
+  assert_true(rt.state().requests().is_empty())
   assert_true(node("Filter requests").focused)
   click(dark.rect)
   assert_true(node("Switch request").focused)
