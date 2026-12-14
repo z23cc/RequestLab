@@ -10,7 +10,7 @@ fn main {
     println("NATIVEBIT_PROBE_OK")
     return
   }
-  let client = @http_client.Client::new()
+  let client = @http_client.ClientGroup::new(4)
   defer client.dispose()
   defer flush_history()
   let base = @app.work_app()
@@ -37,7 +37,7 @@ fn main {
   )
   let source : @element.WindowSource[@app.Workspace, @app.WorkMsg] = @element.WindowSource::new(
     state => {
-      match client.poll(state.request()) {
+      match client.poll(state.requests()) {
         Some((id, result)) => Message(@app.Host(@app.Reply(id, result)))
         None => Waiting
       }

@@ -1,7 +1,22 @@
 ///|
+fn requests() -> Array[(Int32, @http.Request)] {
+  if driver.runtime() is Some(rt) {
+    rt.state().requests()
+  } else {
+    []
+  }
+}
+
+///|
+#export_name("request_count")
+pub fn request_count() -> Int32 {
+  requests().length()
+}
+
+///|
 #export_name("request_ticket")
-pub fn request_ticket() -> Int32 {
-  if driver.runtime() is Some(rt) && rt.state().request() is Some((id, _)) {
+pub fn request_ticket(index : Int32) -> Int32 {
+  if requests().get(index) is Some((id, _)) {
     id
   } else {
     0
@@ -10,8 +25,8 @@ pub fn request_ticket() -> Int32 {
 
 ///|
 #export_name("request_url")
-pub fn request_url() -> String {
-  if driver.runtime() is Some(rt) && rt.state().request() is Some((_, req)) {
+pub fn request_url(index : Int32) -> String {
+  if requests().get(index) is Some((_, req)) {
     req.url
   } else {
     ""
@@ -20,8 +35,8 @@ pub fn request_url() -> String {
 
 ///|
 #export_name("request_headers")
-pub fn request_headers() -> String {
-  if driver.runtime() is Some(rt) && rt.state().request() is Some((_, req)) {
+pub fn request_headers(index : Int32) -> String {
+  if requests().get(index) is Some((_, req)) {
     req.headers
   } else {
     ""
@@ -30,8 +45,8 @@ pub fn request_headers() -> String {
 
 ///|
 #export_name("request_body")
-pub fn request_body() -> String {
-  if driver.runtime() is Some(rt) && rt.state().request() is Some((_, req)) {
+pub fn request_body(index : Int32) -> String {
+  if requests().get(index) is Some((_, req)) {
     req.body
   } else {
     ""

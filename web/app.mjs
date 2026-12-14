@@ -1,5 +1,5 @@
 import { startApp } from "./js/nb_web_host.mjs";
-import { connectHttp } from "./js/http_client.mjs";
+import { connectHttpGroup } from "./js/http_client.mjs";
 
 const key = "requestlab.history.v1";
 const appearanceKey = "requestlab.appearance.v1";
@@ -30,7 +30,7 @@ try {
   const handle = await startApp(document.querySelector("#app"), document.querySelector("#mirror"),
     new URL("./web.wasm", import.meta.url), {
       setup(context) {
-        transport = connectHttp(context);
+        transport = connectHttpGroup(context, 4);
         wake = context.wake;
         return {
           beforeStep() {
