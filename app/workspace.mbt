@@ -6,6 +6,7 @@ pub struct Workspace {
   priv ticket : Int32
   priv copy_id : UInt64
   priv primary : UInt32
+  priv jump : @base.ComboBoxModel
   priv palette : @base.CommandPaletteModel
   priv choices : Array[@base.CommandItem]
 }
@@ -16,6 +17,7 @@ pub(all) enum WorkMsg {
   Host(Msg)
   SelectTab(UInt64)
   Invoke(UInt64, String)
+  Jump(@base.ComboBoxEvent)
   Palette(@base.CommandPaletteEvent)
   NewTab
   CloseTab
@@ -34,6 +36,7 @@ pub fn workspace(
     ticket: 0,
     copy_id: 0UL,
     primary,
+    jump: @base.ComboBoxModel::closed(),
     palette: @base.CommandPaletteModel::closed(),
     choices: [],
   }
@@ -191,11 +194,46 @@ fn refresh_palette(w : Workspace) -> Workspace {
 }
 
 ///|
+/// Only include validated addresses, without query strings or fragments.
+fn jump_options(w : Workspace) -> Array[@base.SelectOption] {
+  w.tabs
+  .ids()
+  .map(id => {
+    let draft = w.tabs.get(id).unwrap()
+    let verb = if draft.verb == Post { "POST" } else { "GET" }
+    let url = draft.input.edit.committed_text()
+    let suffix = if @http.Request::new(Get, url) is Ok(_) {
+      let end = url.find_by(c => c == '?' || c == '#').unwrap_or(url.length())
+      " · " + url[:end].to_owned()
+    } else {
+      ""
+    }
+    @base.SelectOption::new(id, verb + " Request " + id.to_string() + suffix)
+  })
+}
+
+///|
 fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
   let id = w.tabs.active_id()
   let s = w.tabs.active()
   match msg {
     Host(event) => refresh_palette(deliver(w, event))
+    Jump(event) => {
+      guard !w.palette.open && !composing(s) else { return w }
+      let (jump, outcome) = @base.combo_box_update(
+        w.jump,
+        event,
+        jump_options(w),
+        id,
+      )
+      let next = { ..w, jump, }
+      if outcome is Picked(target) {
+        work_update(next, SelectTab(target))
+      } else {
+        next
+      }
+    }
+    _ if w.jump.open => w
     Palette(Open) => {
       guard !w.palette.open && !composing(s) else { return w }
       let choices = palette_choices(w)

@@ -70,6 +70,7 @@ pub(all) enum WorkMsg {
   Host(Msg)
   SelectTab(UInt64)
   Invoke(UInt64, String)
+  Jump(@base.ComboBoxEvent)
   Palette(@base.CommandPaletteEvent)
   NewTab
   CloseTab

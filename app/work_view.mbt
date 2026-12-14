@@ -117,16 +117,32 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
       disabled=actions.resolve(key) is None,
     )
   }
+  let (jump, popup) = @base.combo_box_view(
+    w.jump,
+    event => Jump(event),
+    "Switch request",
+    jump_options(w),
+    id,
+    t,
+    703UL,
+    disabled=w.palette.open || composing(s),
+    trigger_text="Jump to",
+    search_label="Filter requests",
+    width_pt=100.0,
+    popup_width_pt=(Float::from_int(s.width) - 32.0).min(420.0).max(180.0),
+    placement=BottomEnd,
+  )
   let tools = @base.row(
     [
       button("+ New", "tab.new", 700UL, Outline),
       button("Close", "tab.close", 701UL, Ghost),
       button("Commands", "palette.open", 702UL, Outline),
+      jump,
     ],
     gap=t.space(Xs),
   ).align_items(Center)
   let header = toolbar(s, t).map(lift)
-  let stacked = s.width < 720
+  let stacked = s.width < 820
   let heading = if stacked {
     @base.column([header, tools], gap=6.0).h_pt(70.0)
   } else {
@@ -202,9 +218,9 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
   )
   @element.layer_stack(
     root,
-    match palette {
-      Some(entry) => [entry]
-      None => []
+    match (palette, popup) {
+      (Some(entry), _) | (_, Some(entry)) => [entry]
+      _ => []
     },
   )
 }

@@ -5,7 +5,7 @@ let max_tabs = 4
 fn catalog(w : Workspace) -> @base.ActionCatalog[WorkMsg] {
   let s = w.tabs.active()
   let id = w.tabs.active_id()
-  let ready = !w.palette.open && !composing(s)
+  let ready = !w.jump.open && !w.palette.open && !composing(s)
   let busy = s.phase is Loading(_)
   let body = s.phase is Received(_, _, text) && !text.is_empty()
   let multiple = w.tabs.length() > 1
