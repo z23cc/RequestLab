@@ -9,18 +9,19 @@ fn draft_tabs(
   gap : Float,
 ) -> @element.Element[WorkMsg] {
   let s = w.tabs.active()
+  let labels = fn(key : UInt64) {
+    let draft = w.tabs.get(key).unwrap()
+    let verb = if draft.verb == Post { "POST" } else { "GET" }
+    let name = if s.width < 530 { "R\{key}" } else { "Request \{key}" }
+    (verb, if draft.phase is Loading(_) { name + "…" } else { name })
+  }
   let entries = w.tabs
     .ids()
     .map(key => {
-      let label = if s.width < 530 { "R\{key}" } else { "Request \{key}" }
-      let busy = w.tabs.get(key) is Some(d) && d.phase is Loading(_)
+      let (verb, name) = labels(key)
       @headless.Choice::new(
         draft_tab_base + key,
-        if busy {
-          label + "…"
-        } else {
-          label
-        },
+        verb + " " + name,
         SelectTab(key),
       )
     })
@@ -40,8 +41,12 @@ fn draft_tabs(
         disabled=state.disabled,
       )
       let tab = style.surface().gap(t.space(Sm)).padding_xy(t.padding_pt, 0.0)
-      if s.width >= 720 && w.tabs.get(state.key - draft_tab_base) is Some(draft) {
-        let verb_label = if draft.verb == Post { "POST" } else { "GET" }
+      if !state.selected {
+        // Reserve the same border width on inactive tabs.
+        ignore(tab.border(1.0, @nb.Color::rgba(0, 0, 0, 0)))
+      }
+      let (verb_label, name) = labels(state.key - draft_tab_base)
+      if s.width >= 720 {
         let color = if state.disabled { style.foreground } else { t.accent }
         ignore(
           tab.child(
@@ -60,7 +65,7 @@ fn draft_tabs(
         t.text_muted
       }
       tab.child(
-        @element.text(state.label, size_pt=13.0, color=text, wrap=false).ax_hidden(),
+        @element.text(name, size_pt=13.0, color=text, wrap=false).ax_hidden(),
       )
     },
     disabled=composing(s),
