@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.11
+# RequestLab · Phase 7.12
 
 [NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例，支持 GET 与 JSON POST。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -11,7 +11,7 @@ RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文�
 ```sh
 git clone https://github.com/z23cc/RequestLab.git
 git clone https://github.com/z23cc/nativebit.git
-git -C nativebit checkout --detach c6e92247b87abb05e31d8a0fe2a5625c669ef0c5
+git -C nativebit checkout --detach eb399d89ef3d7bfba8d75c1acbaf5df1c291fbba
 python3 -B nativebit/scripts/package_sdk.py
 cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
 ```
@@ -60,7 +60,11 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 工作区为请求编辑区和响应区分别保留一份视图。改变 URL 时，可以复用这两个区域。切换标签或主题时，两者都按新状态构建。后台请求完成时，当前标签只有在显示历史记录等相关内容时才需要更新对应卡片。
 
-在下方的 UI 回放命令中加上 `--updates`，就能从 `inspect.json` 的 `updates` 数组读取 `editor` 和 `response` 的构建次数、复用次数与最近一次决定。交付包的 `Evidence/updates.json` 记录两个浏览器分别启动、执行 `Evidence/edits.json` 和执行并发请求脚本后的统计。各次检查从新会话开始，计数对应视图调用次数。
+下方的 UI 回放示例带有 `--updates`，可以从 `inspect.json` 的 `updates` 数组读取 `editor` 和 `response` 的构建次数、复用次数与最近一次决定。交付包的 `Evidence/updates.json` 记录两个浏览器分别启动、执行 `Evidence/edits.json` 和执行并发请求脚本后的统计。各次检查从新会话开始，计数对应视图调用次数。
+
+### 布局复用
+
+`--layout` 在同一份报告里给出布局调用次数（`passes`）、计算位置的节点数（`computed`）和复用位置的节点数（`reused`）。用 `tests/edits.json` 连续替换 URL 20 次，最后断言地址正确。这个脚本不会发送请求。交付包的 `Evidence/layout.json` 包含同一 SDK 开启复用与在临时副本禁用复用的对照结果。节点数按所有布局累计，不能直接推算整帧耗时。
 
 ## 外观和键盘
 
@@ -84,7 +88,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-锁定的 SDK 来自 NativeBit 7.11 提交 [`c6e9224`](https://github.com/z23cc/nativebit/commit/c6e92247b87abb05e31d8a0fe2a5625c669ef0c5)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `7fa7e48a480376aa2d9bf843eab96e0c66acd760e9ed47f2a396d0b4048bcb28`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 7.12 提交 [`eb399d8`](https://github.com/z23cc/nativebit/commit/eb399d89ef3d7bfba8d75c1acbaf5df1c291fbba)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `3b8b2374f17ef7e373fd81fd941990735dda475b91b23545d563727a1df2418f`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 28 项共享测试。
 
@@ -112,7 +116,8 @@ tools/node_modules/.bin/playwright install chromium webkit
 export NODE_PATH="$PWD/tools/node_modules"
 cli=SDK/scripts/nativebit.py
 python3 -B "$cli" actions RequestLab --locked
-python3 -B "$cli" inspect RequestLab --locked --actions --updates --script RequestLab/tests/workspace.json --out inspect.json
+python3 -B "$cli" inspect RequestLab --locked --actions --updates --layout --script RequestLab/tests/workspace.json --out inspect.json
+python3 -B "$cli" inspect RequestLab --locked --updates --layout --script RequestLab/tests/edits.json --out edits-report.json
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/workspace.json --out-dir tabs
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/jump.json --out-dir jump
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/concurrent.json --out-dir concurrent
