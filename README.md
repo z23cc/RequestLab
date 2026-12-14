@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.6
+# RequestLab · Phase 7.7
 
 独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -23,6 +23,8 @@ python3 RequestLab/tests/fixture.py --site Web
 - `/large` 超过 256 KiB，`/timeout` 超过 15 秒。两者均显示错误。
 
 ## 请求标签与命令
+
+窗口宽度达到 720 点时，标签同时显示 GET 或 POST 和请求名称。窄屏隐藏方法，低于 530 点时名称缩写为 R1、R2 等。标签和相应面板的无障碍名称始终包含请求方法，切换 GET 和 POST 后同步更新。
 
 点 **+ New** 打开新草稿，最多四个标签。每个标签保留地址、请求头、正文、响应和搜索条件。历史和外观由窗口共享。草稿只在内存中保存，点 **Close** 会丢弃当前草稿，最后一个标签无法关闭。
 
@@ -58,7 +60,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit 7.6 本地提交 `73f7f4c`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `0d4c815a9b26f80ff9af666656054f46779d6f7cabd2a594c8e29073b5044754`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+随包 SDK 来自 NativeBit 7.7 本地提交 `35b7f2c`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `60d7ee2a39ac422d2a003e543c9f5567d8f2868d4a7d710085ec3326b3309bda`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 19 项共享测试。
 
@@ -121,6 +123,10 @@ bash ../SDK/scripts/build_macos_host.sh --build-root "$PWD"
 moon test --target native --deny-warn ../RequestLab/macos
 cd ..
 ```
+
+## 自定义控件
+
+[工作区视图](app/work_view.mbt) 用 `@headless.button` 和 `@headless.tab_parts` 管理交互。工具栏按钮使用 Small 尺寸。活动页签使用 Outline，其他页签使用 Ghost 并保留相同的边框空间。切换选中项不会改变同组标签的排布。标签内的方法和名称是装饰文本，由控件统一提供无障碍名称。修改外观时保留原有键和消息映射。解压 SDK 后可阅读 `SDK/docs/headless.md`。
 
 ## 开发与升级
 
