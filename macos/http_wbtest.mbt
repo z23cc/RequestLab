@@ -75,3 +75,35 @@ test "cancel drops the UI reference before a slow response" {
 test "stop stalled requests after 15 seconds" {
   assert_true(loopback("timeout") is Err("Request timed out."))
 }
+
+///|
+test "deliver a fast request while a slow request is active, then cancel" {
+  let client = @http_client.ClientGroup::new(4)
+  defer client.dispose()
+  let slow = @http.Request::new(Get, "http://127.0.0.1:36491/slow").unwrap()
+  let fast = @http.Request::new(Get, "http://127.0.0.1:36491/status").unwrap()
+  let deadline = @env.now() + 3000UL
+  assert_true(client.poll([(1, slow)]) is None)
+  assert_true(client.active())
+
+  let pending = [(1, slow), (2, fast)]
+  while @env.now() < deadline {
+    if client.poll(pending) is Some((ticket, result)) {
+      assert_true(@env.now() < deadline)
+      assert_eq(ticket, 2)
+      assert_true(
+        result is Ok({ status: 200, body, .. }) && body.contains("你好"),
+      )
+      assert_true(client.active())
+
+      let completed = [(2, fast)]
+      assert_true(client.poll(completed) is None)
+      assert_false(client.active())
+      assert_true(client.poll(completed) is None)
+      assert_false(client.active())
+      return
+    }
+    ignore(pause_poll(1000))
+  }
+  fail("fast request did not finish before the slow response")
+}

@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-const { connectHttp } = await import(pathToFileURL(resolve(process.argv[2], "js/http_client.mjs")));
+const { connectHttp, connectHttpGroup } = await import(pathToFileURL(resolve(process.argv[2], "js/http_client.mjs")));
 let id = 0, path = "", wakes = 0;
 const replies = [];
 const transport = connectHttp({
@@ -58,3 +58,61 @@ await wait(4100);
 assert.equal(replies.length, 0);
 assert.equal(wakes, 7);
 console.log("Web GET, POST, error status, empty body, size limit, timeout, cancel and dispose passed");
+
+const slowUrl = "http://127.0.0.1:36491/slow";
+const fastUrl = "http://127.0.0.1:36491/status";
+let pending = [{ ticket: 1, url: slowUrl }, { ticket: 2, url: fastUrl }];
+let groupWakes = 0;
+const groupReplies = [];
+const group = connectHttpGroup({
+  wake() { groupWakes++; },
+  exports: {
+    request_count: () => pending.length,
+    request_ticket: (i) => pending[i].ticket,
+    request_url: (i) => pending[i].url,
+    request_headers: () => "",
+    request_body: () => "",
+    receive(ticket, status, ms, body) {
+      groupReplies.push({ ticket, status, ms, body });
+      return 1;
+    }
+  }
+}, 4);
+
+const originalFetch = globalThis.fetch;
+const requests = [];
+globalThis.fetch = (url, options) => {
+  const response = originalFetch(url, options);
+  requests.push({ url, signal: options.signal, response });
+  return response;
+};
+try {
+  group.beforeStep();
+  const deadline = performance.now() + 3000;
+  while (groupReplies.length === 0 && performance.now() < deadline) await wait(20);
+  assert.deepEqual(groupReplies.map(({ ticket }) => ticket), [2]);
+  const [fastReply] = groupReplies;
+  assert.equal(fastReply.status, 200);
+  assert.ok(fastReply.ms >= 0);
+  assert.match(fastReply.body, /你好/);
+
+  assert.deepEqual(requests.map(({ url }) => url).sort(), [slowUrl, fastUrl]);
+  const slowRequest = requests.find(({ url }) => url === slowUrl);
+  assert.equal(slowRequest.signal.aborted, false);
+
+  pending = pending.slice(1);
+  group.beforeStep();
+  await wait(0);
+  assert.equal(slowRequest.signal.aborted, true);
+  await assert.rejects(slowRequest.response);
+
+  group.beforeStep();
+  await wait(0);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(groupReplies, [fastReply]);
+  assert.equal(groupWakes, 1);
+} finally {
+  group.dispose();
+  globalThis.fetch = originalFetch;
+}
+console.log("Web request group delivers the fast response once and aborts the slow fetch");
