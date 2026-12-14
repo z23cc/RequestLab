@@ -15,12 +15,12 @@ fn history_url(url : String, width : Int32) -> String {
 
 ///|
 fn history_list(
-  s : State,
+  s : EditorInput,
   t : @base.Theme,
   busy : Bool,
   height : Float,
 ) -> @element.Element[Msg] {
-  if s.shared.history.is_empty() {
+  if s.history.is_empty() {
     return @base.column([
         label("No saved requests", t.font_size_pt, t.text_muted),
       ])
@@ -29,10 +29,10 @@ fn history_list(
       .justify_content(Center)
   }
   let items : Array[@element.Element[Msg]] = []
-  let row_h = ((height + 4.0) / Float::from_int(s.shared.history.length()) - 4.0).min(
+  let row_h = ((height + 4.0) / Float::from_int(s.history.length()) - 4.0).min(
     38.0,
   )
-  for i, item in s.shared.history {
+  for i, item in s.history {
     let verb = if item.post { "POST" } else { "GET" }
     let shown = history_url(item.url, s.width)
     items.push(
@@ -53,18 +53,14 @@ fn history_list(
 
 ///|
 fn editor(
-  s : State,
+  s : EditorInput,
   t : @base.Theme,
   busy : Bool,
   height : Float,
 ) -> @element.Element[Msg] {
-  let off = busy || composing(s)
+  let off = busy || s.composing
   let small = { ..t, font_size_pt: t.label_size_pt, padding_pt: 6.0, }
-  let edit = if s.pane == JsonBody {
-    s.payload.edit.edit
-  } else {
-    s.headers.edit.edit
-  }
+  let edit = s.field.edit.edit
   let (line, col) = @base.code_position(edit.text, edit.focus)
   let (selected, hint, clear) = match s.pane {
     Headers =>
@@ -80,7 +76,7 @@ fn editor(
           EditHeaders(Clear),
           small,
           207UL,
-          disabled=off || s.headers.edit.committed_text().is_empty(),
+          disabled=off || s.field.edit.committed_text().is_empty(),
         ),
       )
     JsonBody =>
@@ -92,7 +88,7 @@ fn editor(
           EditBody(Clear),
           small,
           206UL,
-          disabled=off || s.payload.edit.committed_text().is_empty(),
+          disabled=off || s.field.edit.committed_text().is_empty(),
         ),
       )
     History =>
@@ -104,7 +100,7 @@ fn editor(
           ClearHistory,
           small,
           205UL,
-          disabled=s.shared.history.is_empty(),
+          disabled=s.history.is_empty(),
         ),
       )
   }
@@ -133,11 +129,7 @@ fn editor(
   } else {
     let json = s.pane == JsonBody
     @base.text_input_view(
-      if json {
-        s.payload
-      } else {
-        s.headers
-      },
+      s.field,
       event => if json { EditBody(event) } else { EditHeaders(event) },
       t,
       if json {

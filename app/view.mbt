@@ -172,7 +172,9 @@ fn view(s : State) -> @element.Element[Msg] {
   let busy = s.phase is Loading(_)
   let bar_h = if s.width < 530 { 80.0F + t.space(Sm) } else { 40.0F }
   let height = Float::from_int(s.height) - 2.0 * (pad + gap) - 34.0 - bar_h
-  let (left, right) = draft_cards(s, t, wide, gap, busy, height)
+  let (edit, reply) = card_inputs(s, t, wide, gap, busy, height)
+  let left = editor_card(edit)
+  let right = response_card(reply)
   let panels = if wide {
     @base.row(
       [left.w_pt(0.0).flex_grow(1.0), right.w_pt(0.0).flex_grow(1.0)],
@@ -194,14 +196,14 @@ fn view(s : State) -> @element.Element[Msg] {
 }
 
 ///|
-fn draft_cards(
+fn card_inputs(
   s : State,
   t : @base.Theme,
   wide : Bool,
   gap : Float,
   busy : Bool,
   height : Float,
-) -> (@element.Element[Msg], @element.Element[Msg]) {
+) -> (EditorInput, ResponseInput) {
   let edit_h = if wide {
     height
   } else {
@@ -213,7 +215,45 @@ fn draft_cards(
     ((height - gap) * 0.45).max(min_h).min(320.0)
   }
   let reply_h = if wide { height } else { (height - gap - edit_h).max(100.0) }
-  let left = card(editor(s, t, busy, edit_h - 2.0 * t.space(Md)), t, edit_h)
-  let right = card(response(s, t, reply_h - 2.0 * t.space(Md)), t, reply_h)
-  (left, right)
+  let edit : EditorInput = {
+    theme: t,
+    width: s.width,
+    height: edit_h,
+    busy,
+    composing: composing(s),
+    verb: s.verb,
+    pane: s.pane,
+    field: if s.pane == JsonBody {
+      s.payload
+    } else {
+      s.headers
+    },
+    history: if s.pane == History {
+      s.shared.history
+    } else {
+      []
+    },
+    json_error: s.json_error,
+    error_focus_key: s.error_focus_key,
+  }
+  let reply : ResponseInput = {
+    theme: t,
+    height: reply_h,
+    phase: match s.phase {
+      Ready => Ready
+      Loading(_) => Loading
+      Failed(reason) => Failed(reason)
+      Cancelled => Cancelled
+      Received(code, ms, body) => Received(code, ms, !body.is_empty())
+    },
+    copying: !s.pending.is_empty(),
+    notice: s.notice,
+    list: s.list,
+    rows: { items: s.lines, },
+    query: s.query,
+    hits: s.hits,
+    list_key: s.list_key,
+    find_focus_key: s.find_focus_key,
+  }
+  (edit, reply)
 }

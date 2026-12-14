@@ -309,9 +309,10 @@ fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
 
 ///|
 pub fn work_app() -> @element.App[Workspace, WorkMsg] {
+  let views = WorkViews::new()
   {
     update: work_update,
-    view: work_view,
+    view: w => views.render(w),
     on_host: signal => {
       match signal {
         ViewportChanged(w, h, scale) => Some(Host(viewport(w, h, scale)))

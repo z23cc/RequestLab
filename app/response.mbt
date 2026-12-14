@@ -1,5 +1,5 @@
 ///|
-fn search(s : State, t : @base.Theme) -> @element.Element[Msg] {
+fn search(s : ResponseInput, t : @base.Theme) -> @element.Element[Msg] {
   let has_query = !s.query.edit.committed_text().is_empty()
   let count = if has_query {
     if s.hits == 1 {
@@ -8,10 +8,10 @@ fn search(s : State, t : @base.Theme) -> @element.Element[Msg] {
       "\{s.hits} matches"
     }
   } else {
-    let n = if s.lines.is_empty() {
+    let n = if s.rows.items.is_empty() {
       0
     } else {
-      s.lines[s.lines.length() - 1].number
+      s.rows.items[s.rows.items.length() - 1].number
     }
     if n == 1 {
       "1 line"
@@ -61,14 +61,14 @@ fn search(s : State, t : @base.Theme) -> @element.Element[Msg] {
 
 ///|
 fn response(
-  s : State,
+  s : ResponseInput,
   t : @base.Theme,
   height : Float,
 ) -> @element.Element[Msg] {
   let (status, tone, detail) : (String, @base.BadgeTone, String) = match
     s.phase {
     Ready => ("Idle", Neutral, "Send a request to see the response.")
-    Loading(_) => ("Sending", Highlight, "Waiting for a response…")
+    Loading => ("Sending", Highlight, "Waiting for a response…")
     Cancelled => ("Cancelled", Neutral, "Request cancelled.")
     Failed(reason) => ("Failed", Negative, reason)
     Received(code, _, _) =>
@@ -86,9 +86,9 @@ fn response(
     label("Response", t.font_size_pt, t.text_primary),
     @base.status_badge(status, tone, t),
   ]
-  if s.phase is Received(_, ms, body) {
+  if s.phase is Received(_, ms, nonempty) {
     info.push(label("\{ms} ms", t.label_size_pt, t.text_muted))
-    if !body.is_empty() {
+    if nonempty {
       info.push(@base.spacer())
       info.push(
         @base.button(
@@ -100,13 +100,13 @@ fn response(
           Copy,
           { ..t, font_size_pt: t.label_size_pt, padding_pt: 5.0, },
           103UL,
-          disabled=!s.pending.is_empty(),
+          disabled=s.copying,
         ).h_pt(28.0),
       )
     }
   }
   let heading = @base.row(info, gap=t.space(Sm)).h_pt(34.0).align_items(Center)
-  let has_body = s.phase is Received(_, _, text) && !text.is_empty()
+  let has_body = s.phase is Received(_, _, true)
   let gap = t.space(Sm)
   let tools = [heading, @base.divider(t)]
   if has_body {
@@ -115,7 +115,7 @@ fn response(
   let h = (height - 35.0 - gap - (if has_body { 28.0 + gap } else { 0.0 })).max(
     28.0,
   )
-  let content = if has_body && s.lines.is_empty() {
+  let content = if has_body && s.rows.items.is_empty() {
     @base.column([label("No matching text", t.font_size_pt, t.text_muted)])
     .h_pt(h)
     .align_items(Center)
@@ -126,13 +126,13 @@ fn response(
       event => List(event),
       t,
       s.list_key,
-      s.lines.length(),
+      s.rows.items.length(),
       h.to_double(),
       fn(i, active, _) {
-        let row = s.lines[i]
+        let row = s.rows.items[i]
         let number = if row.continuation &&
           i > 0 &&
-          s.lines[i - 1].number == row.number {
+          s.rows.items[i - 1].number == row.number {
           ""
         } else {
           row.number.to_string()

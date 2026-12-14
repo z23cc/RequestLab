@@ -1,5 +1,5 @@
 ///|
-#derive(ToJson, FromJson)
+#derive(Eq, ToJson, FromJson)
 priv struct Recent {
   post : Bool
   url : String

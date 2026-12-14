@@ -77,7 +77,10 @@ fn draft_tabs(
 }
 
 ///|
-fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
+fn WorkViews::render(
+  self : WorkViews,
+  w : Workspace,
+) -> @element.Element[WorkMsg] {
   let id = w.tabs.active_id()
   let s = w.tabs.active()
   let t = @base.Theme::resolve(
@@ -172,9 +175,18 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
     )
     is None
   let bar = w.tabs.view(d => request_bar(d, t, busy, disabled~), draft_message)
-  let (left, right) = draft_cards(s, t, wide, gap, busy, height)
-  let editor = actions.bind(left.map(lift), invoke, context="editor")
-  let reply = actions.bind(right.map(lift), invoke, context="response")
+  let (left, right) = card_inputs(s, t, wide, gap, busy, height)
+  let owner = w.tabs.active_ref()
+  let editor = actions.bind(
+    self.editor.render((owner, left)),
+    invoke,
+    context="editor",
+  )
+  let reply = actions.bind(
+    self.response.render((owner, right)),
+    invoke,
+    context="response",
+  )
   let panels = if wide {
     @base.row(
       [editor.w_pt(0.0).flex_grow(1.0), reply.w_pt(0.0).flex_grow(1.0)],
