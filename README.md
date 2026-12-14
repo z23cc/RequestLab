@@ -2,9 +2,13 @@
 
 独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
+[直接运行](#运行交付包) · [严格复建](#从源码复建) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
+
+RequestLab 独立于 SDK 的四套模板，当前支持 macOS 和 Web。`RequestLab/` 内含应用源码、测试和 [`nativebit.lock`](nativebit.lock)。交付包另含 `macOS/`、`Web/` 和 `nativebit-sdk-0.1.0.zip`。从独立源码仓库开始时，把仓库目录命名为 `RequestLab`，将匹配的 SDK ZIP 放在同级目录，从两者的父目录执行复建命令。
+
 ## 运行交付包
 
-以下命令均从解压后的交付包根目录运行。需要 Python 3，端口 36491 须空闲。
+从解压后的交付包根目录启动本机测试服务。需要 Python 3，端口 36491 须空闲。若端口已有相同的测试服务，复用该服务即可测试接口。要查看本次打包的界面，请确认服务指向本次解压的 `Web` 目录。
 
 ```sh
 python3 RequestLab/tests/fixture.py --site Web
@@ -40,7 +44,9 @@ python3 RequestLab/tests/fixture.py --site Web
 
 ## 从源码复建
 
-需要 MoonBit（本次用 0.1.20261207）、Python 3、Node.js 24 和 C 编译器。macOS 构建还需要 Xcode。`RequestLab/nativebit.lock` 记录了随附 SDK 的清单摘要。`doctor` 只检查项目、SDK 文件与工具路径。严格复建遇到快照差异时，请换回随附的 ZIP 并解压至空目录。要试用另一份 SDK，可去掉 `--locked`，通过共享测试和目标验证后再显式运行 `python3 -B SDK/scripts/nativebit.py pin RequestLab` 更新记录。
+随包 SDK 来自 NativeBit [`6845d61`](https://github.com/z23cc/nativebit/commit/6845d61f9832df9c2c258e19018faf82ca612aa1)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `c05148c1f7b2c6e39d837eed712221e17388500961a841c68dede13083f80265`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+
+本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 13 项共享测试。
 
 ```sh
 unzip nativebit-sdk-0.1.0.zip -d SDK
@@ -54,13 +60,29 @@ python3 -B SDK/scripts/nativebit.py probe RequestLab --locked
 python3 -B SDK/scripts/nativebit.py package RequestLab --target macos --out-dir MacBuild --locked
 ```
 
-保持本地测试服务运行，在另一终端执行网络测试。后五行仅在 macOS 上运行，临时工作区应放在两个项目之外。
+## 本机网络测试
+
+保持本地测试服务运行，在另一终端从交付包根目录执行以下命令。若仅有源码，先运行 `python3 RequestLab/tests/fixture.py` 提供接口。Node.js 直接加载 `WebBuild/js/http_client.mjs`，覆盖请求、错误状态、空响应、超限、取消、超时和释放。界面交互需另在浏览器中验证。
 
 ```sh
 node RequestLab/tests/web.mjs WebBuild
+```
+
+macOS 另有 4 项传输测试。在项目和 SDK 之外使用新建的工作区，运行结束后返回交付包根目录。
+
+```sh
 mkdir Check && cd Check
 echo 'members = []' > moon.work
 moon work use ../RequestLab ../SDK
 bash ../SDK/scripts/build_macos_host.sh --build-root "$PWD"
-moon test --target native ../RequestLab/macos
+moon test --target native --deny-warn ../RequestLab/macos
+cd ..
 ```
+
+## 开发与升级
+
+从交付包根目录运行 `python3 -B SDK/scripts/nativebit.py dev RequestLab --target web --locked`，打开终端打印的地址。保存后重新构建，地址可能改变。用 Ctrl+C 停止。macOS 原生开发省略 `--target web`。
+
+同为 `0.1.0` 的源码包可能包含不同接口或文档。锁文件记录 SDK 清单摘要，和 ZIP 文件本身的摘要用途不同。复现原版时，遇到快照不匹配请先恢复项目对应的 SDK 和锁文件。不要用重新固定来掩盖差异。
+
+试用新版时，保留旧目录，将新版解压至 `NextSDK`。先执行 `python3 -B SDK/scripts/nativebit.py doctor RequestLab --sdk NextSDK` 比较快照。随后使用 `NextSDK/scripts/nativebit.py` 运行普通 `check`、目标构建和网络测试。确认通过后，才执行 `python3 -B NextSDK/scripts/nativebit.py pin RequestLab` 并提交锁文件。重新用 `--locked` 复建，保留新版 ZIP 和工具链版本。
