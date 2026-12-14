@@ -1,8 +1,8 @@
 # RequestLab · Phase 7.15
 
-本版锁定 NativeBit 7.15，继续使用 macOS 和 Web 两个入口。Windows D3D11 局部重绘在 NativeBit 工作台与宿主测试中验证，RequestLab 不提供 Windows 客户端。
+[NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例。可以在最多四个标签页中并发发送 GET 和 JSON POST 请求，分别取消请求，搜索响应，或用命令面板切换草稿。
 
-[NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例，支持 GET 与 JSON POST。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
+本版固定到 NativeBit 7.15 的源码快照。macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享 `app/` 下的请求状态、响应列表和复制命令。Windows 用户可以运行 Web 版，原生 D3D11 测试见 [NativeBit 工作台验收](https://github.com/z23cc/nativebit/blob/main/docs/windows-acceptance.md#局部重绘对照)。
 
 [从 GitHub 开始](#从-github-开始) · [运行交付包](#运行交付包) · [严格复建](#从源码复建) · [UI 回放](#ui-回放) · [验证传输](#本机网络测试) · [更换快照](#开发与升级)
 
@@ -13,7 +13,7 @@ RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文�
 ```sh
 git clone https://github.com/z23cc/RequestLab.git
 git clone https://github.com/z23cc/nativebit.git
-git -C nativebit checkout --detach 289be96155d5524a3df2ab15c517851c1b879cbd
+git -C nativebit checkout --detach 22106cb9a6ff70b2cb893e4c85d55868e919c3d4
 python3 -B nativebit/scripts/package_sdk.py
 cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
 ```
@@ -102,7 +102,7 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-锁定的 SDK 来自 NativeBit 7.15 提交 [`289be96`](https://github.com/z23cc/nativebit/commit/289be96155d5524a3df2ab15c517851c1b879cbd)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `4c74530f071e6863b3f67363718e9636e184aadd1233290c936a6da5d0d20feb`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 7.15 提交 [`22106cb`](https://github.com/z23cc/nativebit/commit/22106cb9a6ff70b2cb893e4c85d55868e919c3d4)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `80057ef6b3aa0b82e7aba150741e9699a55cadd0e2a8211fb2f82b940be78c88`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
 本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 28 项共享测试。
 
