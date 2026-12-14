@@ -141,3 +141,45 @@ test "workspace limits new drafts to four and reopens capacity on close" {
   assert_eq(w.tabs.length(), 4)
   assert_true(w.tabs.get(last) is None)
 }
+
+///|
+test "a reply updates open commands without redirecting an old selection" {
+  let busy = work_update(workspace(), Invoke(1UL, "request.send"))
+  let open = work_update(busy, Invoke(1UL, "palette.open"))
+  let cancel = open.choices[1].id
+  assert_eq(catalog(open).id_for(cancel), Some("request.cancel"))
+  let reply : WorkMsg = Host(
+    Reply(1, Ok({ status: 200, elapsed_ms: 1, body: "ok", })),
+  )
+  let selected = work_update(open, Palette(SetActive(1)))
+  let completed = work_update(selected, reply)
+  assert_true(completed.palette.open)
+  assert_eq(completed.palette.active, -1)
+  let names = completed.choices.map(item => catalog(completed).id_for(item.id))
+  assert_false(names.contains(Some("request.cancel")))
+  assert_true(names.contains(Some("request.send")))
+  assert_true(names.contains(Some("response.find")))
+  assert_true(names.contains(Some("response.copy")))
+  let stale = work_update(completed, Palette(ActivateId(cancel)))
+  assert_true(stale.palette.open)
+  assert_true(stale.request() is None)
+  let last = open.choices.length() - 1
+  let kept = work_update(work_update(open, Palette(SetActive(last))), reply)
+  assert_eq(kept.choices[kept.palette.active].id, open.choices[last].id)
+}
+
+///|
+test "a JSON diagnostic survives switching tabs without another autofocus" {
+  let w = work_update(workspace(), Draft(1UL, SetMethod(Post)))
+  let w = work_update(
+    w,
+    Draft(1UL, EditBody(Edit(@engine.TextEditState::new(text="[")))),
+  )
+  let w = work_update(w, Invoke(1UL, "body.format"))
+  assert_true(w.tabs.active().error_focus_key != 0UL)
+  let next = work_update(work_update(w, NewTab), SelectTab(1UL))
+  assert_true(next.tabs.active().json_error)
+  assert_eq(next.tabs.active().error_focus_key, 0UL)
+  let retried = work_update(next, Invoke(1UL, "body.format"))
+  assert_true(retried.tabs.active().error_focus_key != 0UL)
+}

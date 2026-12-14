@@ -48,8 +48,20 @@ try {
   } catch {
     console.warn("Could not restore RequestLab preferences.");
   }
+  // The browser also owns shortcuts such as Find. Only claim enabled app chords.
+  const apple = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform);
+  function claimShortcut(event) {
+    if (event.defaultPrevented || event.isComposing || event.altKey ||
+        event.metaKey !== apple || event.ctrlKey === apple || !/^Key[A-Z]$/.test(event.code)) return;
+    const chord = "Primary+" + (event.shiftKey ? "Shift+" : "") + event.code.slice(3);
+    if (JSON.parse(handle.exports.nb_actions_json()).some(a => a.enabled && a.shortcut === chord)) {
+      event.preventDefault();
+    }
+  }
+  window.addEventListener("keydown", claimShortcut);
   window.addEventListener("pagehide", event => {
     if (!event.persisted) {
+      window.removeEventListener("keydown", claimShortcut);
       transport.dispose();
       handle.dispose();
     }

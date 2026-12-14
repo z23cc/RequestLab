@@ -14,14 +14,14 @@ fn catalog(w : Workspace) -> @base.ActionCatalog[WorkMsg] {
       "tab.new",
       "New request",
       NewTab,
-      shortcut="Primary+Shift+N",
+      shortcut="F2",
       enabled=ready && w.tabs.length() < max_tabs,
     ),
     @base.action(
       "tab.close",
       "Close request",
       CloseTab,
-      shortcut="Primary+Shift+Backspace",
+      shortcut="Shift+F2",
       enabled=ready && multiple,
     ),
     @base.action(

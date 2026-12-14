@@ -93,7 +93,7 @@ pub fn initial_state(
     hits: 0,
     list_key: 1000UL,
     json_error: false,
-    error_focus_key: 5000UL,
+    error_focus_key: 0UL,
     find_focus_key: 0UL,
     width: width.to_int(),
     height: height.to_int(),
@@ -156,6 +156,7 @@ fn edited(s : State) -> State {
     query: @base.TextInputModel::new(),
     hits: 0,
     json_error: false,
+    find_focus_key: 0UL,
   }
 }
 
@@ -306,8 +307,10 @@ fn update(s : State, msg : Msg) -> State {
     Open(pane) =>
       if composing(s) || (pane == JsonBody && s.verb == Get) {
         s
+      } else if pane == s.pane {
+        s
       } else {
-        { ..s, pane, }
+        { ..s, pane, error_focus_key: 0UL, }
       }
     EditHeaders(ev) => {
       guard !(s.phase is Loading(_)) else { return s }

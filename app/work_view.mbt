@@ -108,7 +108,22 @@ fn work_view(w : Workspace) -> @element.Element[WorkMsg] {
   let root = actions.bind(@base.focus_scope(page), invoke)
   let palette = @base.command_palette_view(
     w.palette,
-    event => Palette(event),
+    event => {
+      // Resolve the row against the rendered choices before a reply can reorder them.
+      if event is Activate(row) {
+        let matches = @base.filter_commands(
+          w.choices,
+          w.palette.query.committed_text(),
+        )
+        if row >= 0 && row < matches.length() {
+          Palette(ActivateId(matches[row].id))
+        } else {
+          Palette(ActivateId(0U))
+        }
+      } else {
+        Palette(event)
+      }
+    },
     t,
     720UL,
     w.choices,

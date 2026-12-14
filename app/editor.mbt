@@ -159,8 +159,8 @@ fn editor(
     .w(Auto)
     .h_pt(h)
     // Remount the focus scope on each failed attempt, even for the same error.
-    .key(if json { s.error_focus_key } else { 0UL })
-    .focus_scope(autofocus=json && s.json_error)
+    .key(if json { 5000UL + s.error_focus_key } else { 0UL })
+    .focus_scope(autofocus=json && s.json_error && s.error_focus_key != 0UL)
   }
   let panel = @base.column(
     [@base.row(actions, gap~).align_items(Center).h_pt(28.0), content],

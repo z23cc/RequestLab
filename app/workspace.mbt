@@ -152,18 +152,53 @@ fn deliver(w : Workspace, msg : Msg) -> Workspace {
 }
 
 ///|
+fn leave_panel(w : Workspace) -> @element.ModuleSet[State] {
+  // Remounts must not repeat a previous request to focus a field.
+  w.tabs.replace(w.tabs.active_id(), {
+    ..w.tabs.active(),
+    find_focus_key: 0UL,
+    error_focus_key: 0UL,
+  })
+}
+
+///|
+fn palette_choices(w : Workspace) -> Array[@base.CommandItem] {
+  let actions = catalog({ ..w, palette: @base.CommandPaletteModel::closed(), })
+  actions
+  .items()
+  .filter(item => actions.id_for(item.id) != Some("palette.open"))
+}
+
+///|
+fn refresh_palette(w : Workspace) -> Workspace {
+  guard w.palette.open else { return w }
+  let choices = palette_choices(w)
+  guard w.choices != choices else { return w }
+  let q = w.palette.query.committed_text()
+  let old = @base.filter_commands(w.choices, q)
+  let matches = @base.filter_commands(choices, q)
+  let row = w.palette.active
+  // If the selected action disappeared, require another explicit selection.
+  let mut active = -1
+  if row >= 0 && row < old.length() {
+    for i, item in matches {
+      if item.id == old[row].id {
+        active = i
+      }
+    }
+  }
+  { ..w, choices, palette: { ..w.palette, active, bucket: 0, }, }
+}
+
+///|
 fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
   let id = w.tabs.active_id()
   let s = w.tabs.active()
   match msg {
-    Host(event) => deliver(w, event)
+    Host(event) => refresh_palette(deliver(w, event))
     Palette(Open) => {
       guard !w.palette.open && !composing(s) else { return w }
-      let actions = catalog(w)
-      // Preserve row identity even if an inactive tab finishes a request.
-      let choices = actions
-        .items()
-        .filter(item => actions.id_for(item.id) != Some("palette.open"))
+      let choices = palette_choices(w)
       let (palette, _) = @base.command_palette_update(w.palette, Open, choices)
       { ..w, choices, palette, }
     }
@@ -207,10 +242,10 @@ fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
       }
     }
     SelectTab(target) =>
-      if composing(s) {
+      if composing(s) || id == target || w.tabs.get(target) is None {
         w
       } else {
-        { ..w, tabs: w.tabs.activate(target), }
+        { ..w, tabs: leave_panel(w).activate(target), }
       }
     NewTab => {
       guard !composing(s) && w.tabs.length() < max_tabs else { return w }
@@ -218,7 +253,7 @@ fn work_update(w : Workspace, msg : WorkMsg) -> Workspace {
         width=Float::from_int(s.width),
         height=Float::from_int(s.height),
       )
-      { ..w, tabs: w.tabs.open(share(blank, s)), }
+      { ..w, tabs: leave_panel(w).open(share(blank, s)), }
     }
     CloseTab => if composing(s) { w } else { { ..w, tabs: w.tabs.close(id), } }
     NextTab => {
