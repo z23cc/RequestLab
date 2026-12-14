@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.9
+# RequestLab · Phase 7.10
 
 [NativeBit](https://github.com/z23cc/nativebit) 的独立 HTTP 客户端示例，支持 GET 与 JSON POST。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -11,7 +11,7 @@ RequestLab 支持 macOS 和 Web。仓库只包含源码、测试和 [SDK 锁文�
 ```sh
 git clone https://github.com/z23cc/RequestLab.git
 git clone https://github.com/z23cc/nativebit.git
-git -C nativebit checkout --detach 0f94474d88d3a300f81fb097027e7a3e65f1df6d
+git -C nativebit checkout --detach 1c8a6d61c59d3bce9284316e0cbd92dc4e8bee22
 python3 -B nativebit/scripts/package_sdk.py
 cp nativebit/_build/dist/nativebit-sdk-0.1.0.zip .
 ```
@@ -52,6 +52,10 @@ python3 RequestLab/tests/fixture.py --site Web
 
 Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要按住 Fn 使用功能键。系统和浏览器可能保留快捷键，按钮和命令面板也可执行对应操作。
 
+### 工作区订阅
+
+[工作区](app/workspace.mbt)用 `ModuleSet::subscribed` 声明标签需要接收的消息。每份草稿订阅窗口状态和视口尺寸。外观和历史记录保存在共享的不可变快照里。发送请求或复制响应时，草稿分别认领 `http`、`clipboard` 通道上的编号。回执只交给当前唯一的接收者，两个通道使用相同编号时互不影响。关闭草稿会撤销其订阅。平台适配器仍按当前的在途集合取消网络请求。
+
 ## 外观和键盘
 
 在右上角打开 **Dark mode**（窄屏为 **Dark**）或 **Compact**。外观偏好保存在本机，与请求历史分开。清空历史、复用请求和切换外观不会重置这些偏好。首次运行采用浅色和常规间距。
@@ -74,9 +78,9 @@ Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要
 
 ## 从源码复建
 
-锁定的 SDK 来自 NativeBit 7.9 提交 [`0f94474`](https://github.com/z23cc/nativebit/commit/0f94474d88d3a300f81fb097027e7a3e65f1df6d)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `b82dcb618beae7e0daaf676208c916b55d43862bc11e5302a300b84db7cd773d`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+锁定的 SDK 来自 NativeBit 7.10 提交 [`1c8a6d6`](https://github.com/z23cc/nativebit/commit/1c8a6d61c59d3bce9284316e0cbd92dc4e8bee22)。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `21b7b0333f4278b0040472562bfc544b04ecf5facc2c22bcf7d9dd4ec73fb2c8`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
-本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 22 项共享测试。
+本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。把上面生成或随包提供的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 25 项共享测试。
 
 ```sh
 unzip nativebit-sdk-0.1.0.zip -d SDK
