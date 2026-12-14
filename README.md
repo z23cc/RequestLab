@@ -1,4 +1,4 @@
-# RequestLab · Phase 7.5
+# RequestLab · Phase 7.6
 
 独立的 NativeBit HTTP GET 与 JSON POST 客户端。应用代码在 `app/`，macOS 使用系统 libcurl 和后台队列，Web 使用 Fetch。两端共享请求状态、响应列表和复制命令。公共 SDK 提供请求校验、JSON 格式化和两端的网络适配器。
 
@@ -22,6 +22,20 @@ python3 RequestLab/tests/fixture.py --site Web
 - `/missing` 返回 404 和正文。另有 `/empty` 返回 204。
 - `/large` 超过 256 KiB，`/timeout` 超过 15 秒。两者均显示错误。
 
+## 请求标签与命令
+
+点 **+ New** 打开新草稿，最多四个标签。每个标签保留地址、请求头、正文、响应和搜索条件。历史和外观由窗口共享。草稿只在内存中保存，点 **Close** 会丢弃当前草稿，最后一个标签无法关闭。
+
+一个窗口同时最多发送一个请求。切换标签后原请求可以继续，带省略号的标签表示正在等待。此时可以在其他标签编辑草稿。回到原标签按 **Cancel** 或 Escape 可停止等待，关闭该标签也会停止等待。迟到的响应不会写入新标签。
+
+点 **Commands** 搜索当前可执行操作，按方向键选择，回车运行，Escape 返回。面板打开时底层快捷键暂停。若请求在此期间完成，面板会更新，选中的命令消失后需要重新选择。
+
+- F2 新建，Shift+F2 关闭，F6 切到下一份请求。焦点在标签上时可用左右方向键切换。
+- Primary+Shift+P 打开命令面板，Primary+Enter 发送。
+- Primary+Shift+F 在编辑区格式化 POST JSON。Primary+F 聚焦响应搜索，Primary+Shift+C 在响应区复制全文。
+
+Primary 在 Mac 上为 Command，其他桌面浏览器为 Ctrl。部分键盘要按住 Fn 使用功能键。系统和浏览器可能保留快捷键，按钮和命令面板也可执行对应操作。
+
 ## 外观和键盘
 
 在右上角打开 **Dark mode**（窄屏为 **Dark**）或 **Compact**。外观偏好保存在本机，与请求历史分开。清空历史、复用请求和切换外观不会重置这些偏好。首次运行采用浅色和常规间距。
@@ -44,9 +58,9 @@ python3 RequestLab/tests/fixture.py --site Web
 
 ## 从源码复建
 
-随包 SDK 来自 NativeBit 7.5 本地提交 `edd5375`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `7e3a45c08534b8b63224965e0efd8402ac330fff95666f99f61de37527f7ed29`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
+随包 SDK 来自 NativeBit 7.6 本地提交 `73f7f4c`。`nativebit-sdk-0.1.0.zip` 的 SHA-256 为 `0d4c815a9b26f80ff9af666656054f46779d6f7cabd2a594c8e29073b5044754`。可用 `shasum -a 256 nativebit-sdk-0.1.0.zip` 核对文件。
 
-本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 13 项共享测试。
+本次使用 MoonBit `0.1.20261207`、Python `3.14.7`、Node.js `24.22.2` 和 C 编译器。macOS 构建另需 Xcode。用随包的 ZIP 解压到新目录，`WebBuild` 与 `MacBuild` 也须是新路径。`doctor` 只检查文件、入口与工具路径。`check` 在 Wasm、Wasm-GC、JS、Native 各运行 19 项共享测试。
 
 ```sh
 unzip nativebit-sdk-0.1.0.zip -d SDK
@@ -71,7 +85,11 @@ npm ci --prefix tools --ignore-scripts --no-audit --no-fund
 tools/node_modules/.bin/playwright install chromium webkit
 export NODE_PATH="$PWD/tools/node_modules"
 cli=SDK/scripts/nativebit.py
-python3 -B "$cli" inspect RequestLab --locked --out inspect.json
+python3 -B "$cli" actions RequestLab --locked
+python3 -B "$cli" inspect RequestLab --locked --actions --script RequestLab/tests/workspace.json --out inspect.json
+python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/workspace.json --out-dir tabs
+# macOS 上使用 Meta 组合键
+python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/keyboard-macos.json --out-dir keys
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/ui.json --out-dir run
 python3 -B "$cli" replay RequestLab --locked --script RequestLab/tests/ui.json --browser webkit
 # 以下两步分别用于审阅后录制和后续对比
@@ -82,6 +100,8 @@ python3 -B "$cli" snapshot RequestLab --locked --target macos --out native.png
 ```
 
 [20 步脚本](tests/ui.json)用含 emoji 的长正文触发 JSON 诊断，检查 Send 和 Format 后编辑器是否聚焦在 UTF-16 偏移 7。随后用键盘修正正文，验证格式、深色主题、POST 状态与中文响应。浏览器内的固定响应不测真实耗时。三张画布快照及语义树分别命名为 error、corrected、response。请分别审阅每种浏览器和环境的基线，拒绝重复写入。失败时查看输出目录的 report.json、当前画面和差异图。交付包的 Evidence 提供本次生成的示例，不能代替本机审阅。
+
+[工作区脚本](tests/workspace.json)在 24 步内创建、切换和关闭两个标签，调用 `body.format` 和 `request.send`，检查 GET、POST 两份响应互相独立。[Mac 键盘脚本](tests/keyboard-macos.json)在 33 步内检验命令搜索、格式化、发送、查找、焦点恢复和输入框聚焦时关闭标签。`Evidence/actions.json` 为初始动作目录。两种浏览器的三个场景各有单独的报告、截图和语义树。
 
 ## 本机网络测试
 
